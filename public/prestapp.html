@@ -553,7 +553,27 @@ function doClr(){S.amount=0;S.rate=0;S.term='1m';S.moraDays=0;S.numCuotas=1;S.cu
 function doCopy(){if(!S.amount||!S.rate){toast('No hay datos para copiar','e');return;}const lines=['DATOS DEL PRESTAMO','================================','Cliente: '+(C.name||'Sin nombre'),'Nequi: '+(C.nequi||'N/A'),'Monto: '+fmt(S.amount),'Tasa: '+S.rate+'%','Fecha: '+dD(C.date),'Tipo: '+(S.term==='1.5m'?'1.5 meses':'1 mes'),'================================','Capital: '+fmt(S.amount),'Interes: '+fmt(S.interest)+(S.totalMora>0?'\nMora: '+fmt(S.totalMora):''),'TOTAL: '+fmt(S.totalToPay+S.totalMora),'================================','CUOTAS ('+S.numCuotas+'):'];S.cuotas.forEach(c=>lines.push('  Cuota #'+c.num+': '+fmt(c.value)+(c.date?' - Vence: '+dD(c.date):'')));lines.push('================================');navigator.clipboard.writeText(lines.join('\n')).then(()=>{const btn=document.getElementById('cpyBtn');btn.classList.add('done');btn.querySelector('span').textContent='Copiado';setTimeout(()=>{btn.classList.remove('done');btn.querySelector('span').textContent=T('copy');},2200);toast('Datos copiados','s');sound('ok');}).catch(()=>toast('No se pudo copiar','e'));}
 function initMonths(){const dm=DB.clients.length>0?DB.clients[0].month:new Date().getMonth();S.month=dm;document.getElementById('mgrid').innerHTML=MONTHS.map((m,i)=>'<button class="mbtn'+(i===dm?' on':'')+'" onclick="onMonthSel('+i+')" title="'+m.fn+' ('+m.d+' dias)">'+m.n+'</button>').join('');}
 function init(){loadDB();CUR=DB.settings.currency||'$';NSEP=DB.settings.numSep||'comma';LCUR=DB.settings.lang||'es';initMonths();applyAll(DB.settings);C.date=todayStr();document.getElementById('cdate').value=todayStr();document.getElementById('periodNav').style.display='flex';renderClients();renderReports();}
-init();
+/* ===== Lovable Cloud sync ===== */
+const __SB_URL='https://nsqakjlytqtpunkilddr.supabase.co';
+const __SB_KEY='sb_publishable_gaj3ATDfHmlg_lXElKxFPg_KPkCt7w3';
+const __sb=window.supabase.createClient(__SB_URL,__SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'sb-nsqakjlytqtpunkilddr-auth-token'}});
+let __USER=null,__SYNC_T=null;
+const __origSaveDB=saveDB;
+saveDB=function(){__origSaveDB();if(!__USER)return;clearTimeout(__SYNC_T);__SYNC_T=setTimeout(()=>{__sb.from('user_settings').upsert({user_id:__USER.id,data:{clients:DB.clients,settings:DB.settings}},{onConflict:'user_id'}).then(({error})=>{if(error)console.error('[sync]',error);});},600);};
+function __logout(){__sb.auth.signOut().finally(()=>{try{localStorage.removeItem('pa4cl');localStorage.removeItem('pa4set');}catch(e){}location.replace('/auth');});}
+(async function __boot(){
+  try{
+    const {data:{session}}=await __sb.auth.getSession();
+    if(!session){location.replace('/auth');return;}
+    __USER=session.user;
+    const {data:row,error}=await __sb.from('user_settings').select('data').eq('user_id',__USER.id).maybeSingle();
+    if(!error&&row&&row.data){
+      if(row.data.clients)localStorage.setItem('pa4cl',JSON.stringify(row.data.clients));
+      if(row.data.settings)localStorage.setItem('pa4set',JSON.stringify(row.data.settings));
+    }else{localStorage.removeItem('pa4cl');localStorage.removeItem('pa4set');}
+  }catch(e){console.error('[boot]',e);}
+  init();
+})();
 
 
 let IDATA=null;
