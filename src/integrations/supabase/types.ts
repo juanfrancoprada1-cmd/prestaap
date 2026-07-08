@@ -14,7 +14,70 @@ export type Database = {
   }
   public: {
     Tables: {
+      client_access: {
+        Row: {
+          created_at: string
+          grantee_id: string
+          id: string
+          owner_id: string
+        }
+        Insert: {
+          created_at?: string
+          grantee_id: string
+          id?: string
+          owner_id: string
+        }
+        Update: {
+          created_at?: string
+          grantee_id?: string
+          id?: string
+          owner_id?: string
+        }
+        Relationships: []
+      }
       clients: {
+        Row: {
+          active_loan: Json | null
+          archived: boolean
+          client_key: string
+          created_at: string
+          history: Json
+          id: string
+          name: string
+          nequi: string | null
+          owner_id: string
+          tags: string[]
+          updated_at: string
+        }
+        Insert: {
+          active_loan?: Json | null
+          archived?: boolean
+          client_key: string
+          created_at?: string
+          history?: Json
+          id?: string
+          name: string
+          nequi?: string | null
+          owner_id: string
+          tags?: string[]
+          updated_at?: string
+        }
+        Update: {
+          active_loan?: Json | null
+          archived?: boolean
+          client_key?: string
+          created_at?: string
+          history?: Json
+          id?: string
+          name?: string
+          nequi?: string | null
+          owner_id?: string
+          tags?: string[]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      clients_legacy: {
         Row: {
           created_at: string
           data: Json
@@ -37,6 +100,78 @@ export type Database = {
           id?: string
           saved_at?: string
           updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      login_attempts: {
+        Row: {
+          attempted_at: string
+          id: number
+          identifier: string
+          success: boolean
+        }
+        Insert: {
+          attempted_at?: string
+          id?: number
+          identifier: string
+          success: boolean
+        }
+        Update: {
+          attempted_at?: string
+          id?: number
+          identifier?: string
+          success?: boolean
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          display_name: string | null
+          email: string | null
+          last_sign_in_at: string | null
+          updated_at: string
+          user_id: string
+          username: string | null
+        }
+        Insert: {
+          created_at?: string
+          display_name?: string | null
+          email?: string | null
+          last_sign_in_at?: string | null
+          updated_at?: string
+          user_id: string
+          username?: string | null
+        }
+        Update: {
+          created_at?: string
+          display_name?: string | null
+          email?: string | null
+          last_sign_in_at?: string | null
+          updated_at?: string
+          user_id?: string
+          username?: string | null
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
         }
         Relationships: []
@@ -64,10 +199,59 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      can_access_owner: { Args: { _owner: string }; Returns: boolean }
+      check_login_rate_limit: { Args: { _id: string }; Returns: Json }
+      email_for_username: { Args: { _username: string }; Returns: string }
+      grant_client_access: { Args: { _identifier: string }; Returns: Json }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      link_email_to_current_user: { Args: { _email: string }; Returns: Json }
+      list_all_accounts: {
+        Args: never
+        Returns: {
+          created_at: string
+          display_name: string
+          email: string
+          last_sign_in_at: string
+          user_id: string
+          username: string
+        }[]
+      }
+      list_my_access_grants: {
+        Args: never
+        Returns: {
+          display_name: string
+          email: string
+          granted_at: string
+          grantee_id: string
+          username: string
+        }[]
+      }
+      list_owners_shared_with_me: {
+        Args: never
+        Returns: {
+          display_name: string
+          email: string
+          granted_at: string
+          owner_id: string
+          username: string
+        }[]
+      }
+      record_login_attempt: {
+        Args: { _id: string; _ok: boolean }
+        Returns: undefined
+      }
+      resolve_identifier: { Args: { _id: string }; Returns: string }
+      revoke_client_access: { Args: { _grantee: string }; Returns: undefined }
+      username_available: { Args: { _username: string }; Returns: boolean }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "super_admin"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -194,6 +378,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["super_admin"],
+    },
   },
 } as const
