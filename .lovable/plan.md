@@ -1,103 +1,71 @@
-## Alcance
+# Plan de implementación — PrestApp
 
-11 áreas grandes sobre `public/prestapp.html` + backend Lovable Cloud actual. Mantengo diseño, cálculos, PWA install y realtime. Reescribo la capa de datos porque el modelo actual (todo el array de clientes como JSON en `user_settings.data`) hace imposible compartir acceso real con RLS (punto 6).
+Son 11 áreas grandes que tocan backend (Supabase), auth, un HTML monolítico (`public/prestapp.html`) y PWA/offline. Para no romper la app (calculadora, reportes, PWA, realtime que ya funcionan) lo divido en **4 fases**. Cada fase es un turno independiente, verificable y desplegable.
 
----
-
-## Cambios de base de datos (una sola migración)
-
-**Rediseño de `clients`** (ya existe pero sin uso):
-- Nuevas columnas: `owner_id uuid` (dueño real de los datos), `client_key text` (nombre normalizado + nequi, para agrupar), `active_loan jsonb` (préstamo activo), `history jsonb[]` (préstamos pasados), `tags text[]`, `archived bool`.
-- Índice único `(owner_id, client_key)` → garantiza una ficha por cliente.
-
-**Nuevas tablas:**
-- `profiles` — `user_id`, `username citext UNIQUE`, `email`, `display_name`, `last_sign_in_at`, `created_at`. Trigger en `auth.users` para crear fila. Username con constraint UNIQUE real (punto 3).
-- `client_access` — `owner_id`, `grantee_id`, `granted_at`. RLS: dueño gestiona; el invitado ve filas donde `grantee_id = auth.uid()` (punto 6).
-- `app_roles` — enum `('super_admin')` + tabla `user_roles(user_id, role)`. Función `has_role()` SECURITY DEFINER. Seed manual de mi cuenta como super_admin desde el panel tras primer login (punto 7).
-- `login_attempts` — `identifier text`, `attempted_at`, `success bool`. Función `check_login_rate_limit(identifier)` que devuelve boolean (punto 5, rate limit básico).
-
-**Políticas RLS de `clients`:**
-- SELECT/INSERT/UPDATE/DELETE: `owner_id = auth.uid() OR EXISTS (client_access WHERE owner_id = clients.owner_id AND grantee_id = auth.uid())`.
-- Super_admin: NO tiene acceso a `clients` (punto 7 explícito: solo lista de cuentas).
-
-**RPCs SECURITY DEFINER:**
-- `resolve_identifier(text) → uuid` — acepta email o `@username`, devuelve user_id (para invitar a alguien por username sin filtrar profiles al público).
-- `grant_client_access(text)` / `revoke_client_access(uuid)` — el owner llama, valida, escribe en `client_access`.
-- `link_email_to_username_account(email)` — para el punto 3 (vincular correo a cuenta @username creada).
-- `list_all_accounts()` — solo super_admin; devuelve `{user_id, email, username, created_at, last_sign_in_at}` sin datos financieros (punto 7).
-
-**Migración de datos existentes:** al primer login tras el deploy, si `user_settings.data.clients` tiene contenido y `clients` está vacío para ese usuario, se hace insert por lote (uno por cliente, deduplicado por `client_key`).
-
-**Realtime:** cambiar la publicación `supabase_realtime` de `user_settings` a `clients` + `client_access` + `profiles`.
+Ya hecho en turnos anteriores (base sobre la que construyo): tablas `profiles`, `user_roles` (con `super_admin`), `client_access`, `login_attempts`, RPCs `has_role`, `can_access_owner`, `grant_client_access`, `revoke_client_access`, `list_my_access_grants`, `list_owners_shared_with_me`, `list_all_accounts`, `resolve_identifier`, `link_email_to_current_user`, `check_login_rate_limit`, `record_login_attempt`, `username_available`, `email_for_username`, trigger `handle_new_user`.
 
 ---
 
-## Cambios en `public/prestapp.html`
+## FASE 1 — Datos + permisos reales (backend crítico)
 
-**Capa de datos (`__db`):** reemplazo `saveDB`/`__applyRemote` actuales por CRUD por fila contra `clients`. Cada mutación (nuevo cliente, pago cuota, edición, etiqueta) hace `upsert/update` sobre la fila correcta. Debounce reducido a 300ms + **flush en `visibilitychange` y `beforeunload`** (punto 8). Cola local `pendingOps[]` en localStorage: si falla el envío (offline o error), encola y muestra badge "N cambios sin sincronizar". Al recuperar `online`, reenvía en orden (punto 9). Toast rojo cuando un save falla definitivamente (punto 8).
+Es la base de casi todo lo demás; sin esto los puntos 1, 6 y 7 no funcionan de verdad.
 
-**Agrupación por cliente (punto 1):** el modelo pasa de "array de préstamos" a "array de clientes con `activeLoan` + `history[]`". Cuando el usuario "registra un préstamo" y el nombre+nequi coincide con una ficha existente:
-- si esa ficha tiene préstamo activo pagado → mueve el activo a `history` y coloca el nuevo como activo.
-- si tiene préstamo activo NO pagado → confirma "este cliente ya tiene un préstamo activo, ¿refinanciar/nuevo?".
-Ficha de cliente muestra activo destacado + acordeón "Historial (N)". Contadores, filtros y buscador operan sobre clientes únicos. Chips de etiquetas editables + filtro por etiqueta (multi-select).
+**Punto 6 (permisos reales) + Punto 1 (historial):**
+- Migrar el modelo actual: hoy los clientes viven como JSON dentro de `user_settings.data`. Paso a filas reales en `public.clients` (`owner_id`, `client_key = normalize(nombre)+"|"+nequi`, `name`, `nequi`, `tags text[]`, `active_loan jsonb`, `history jsonb`, `archived bool`). La tabla ya existe con RLS usando `can_access_owner(owner_id)` → owner + grantees ven/editan los mismos clientes.
+- Realtime: publicar `clients` en `supabase_realtime` con `REPLICA IDENTITY FULL`.
+- Migración de datos: función SQL que lee `user_settings.data.clientes` de cada usuario y hace upsert en `public.clients` agrupando por `nombre+nequi` (préstamos anteriores del mismo par van al `history`, el más reciente sin pagar queda como `active_loan`).
+- **No borro `user_settings`** — sigue guardando preferencias (tema, ajustes), solo dejo de guardar `clientes` ahí.
 
-**Selector de owner activo:** si `client_access` tiene filas donde soy grantee, aparece un desplegable arriba "Viendo clientes de: [Mío ▼ / Owner X / Owner Y]". Toda la UI opera sobre el owner seleccionado.
+**Punto 7 (super-admin):**
+- Insertar mi cuenta en `user_roles` con rol `super_admin` (me pedirás el email/username en el siguiente mensaje, o lo aplico por username `@admin` provisional y luego lo cambias).
+- `list_all_accounts()` ya existe y ya bloquea a no-super-admin. RLS de `clients` NO da acceso al super-admin → cumple "ve cuentas pero nunca datos financieros".
 
-**Panel de configuración → Accesos (punto 6):** input "correo o @usuario" + botón "Otorgar acceso total". Lista de accesos activos con botón "Revocar" (con confirmación, punto 8).
+## FASE 2 — Auth completa (correo, username, invitado, seguridad)
 
-**Panel Super-admin (punto 7):** solo visible si `has_role('super_admin')`. Tab dedicado con lista de cuentas (username, email enmascarado, fecha registro, último login). Sin acceso a clientes.
+**Puntos 2, 3, 4, 5.** Reescribo `src/routes/auth.tsx` + agrego `src/routes/reset-password.tsx`:
 
-**Modo claro/oscuro + auto (punto 10):** cada tema (Morado, Mar, Bosque, etc.) gana su variante clara con paleta pensada, no invertida. Añado sets `--bg-l`, `--card-l`, `--txt-l`… y clase `body.light`. Toggle en la barra superior (sol/luna/auto). `auto` respeta `prefers-color-scheme` con listener; fallback por hora si el media query no está disponible.
+- Registro/login por **email + contraseña** con auto-confirm (llamo `supabase--configure_auth` con `auto_confirm_email: true`).
+- Registro/login por **@username**: internamente creo usuario con email sintético `{username}@username.prestapp.local` (el trigger `handle_new_user` ya lo maneja). Login por username usa RPC `email_for_username` para resolver.
+- **Vincular correo real** después: pantalla en perfil que llama `link_email_to_current_user` + `supabase.auth.updateUser({email})`.
+- **Recuperación por email**: link "¿olvidaste tu contraseña?" (solo si hay email escrito y contraseña vacía), `resetPasswordForEmail` con `redirectTo: /reset-password`. Página `/reset-password` pública que hace `updateUser({password})`.
+- **Modo invitado**: botón "Continuar como invitado" → flag `localStorage.guest=1`, sin llamadas a Supabase. Al registrarse después, subo los `clientes` locales a `public.clients` con el nuevo `owner_id`.
+- **Seguridad**: error genérico ("Usuario o contraseña incorrectos"), `check_login_rate_limit` antes de intentar, `record_login_attempt` después, bloqueo 15 min tras 5 fallos, ojo mostrar/ocultar contraseña, validación de formato email frontend, mostrar `last_sign_in_at` desde `profiles` tras login.
+- Google OAuth: se mantiene como está.
 
-**Reportes → exportar Excel/PDF (punto 11):** botones junto al backup JSON existente. Excel con SheetJS (CDN, ya usable en el HTML plano). PDF con jsPDF + autoTable (CDN). Mismo desglose mensual/semanal/anual que la pantalla.
+## FASE 3 — Refactor de `prestapp.html` a la nueva capa de datos
 
-**Ojo mostrar/ocultar contraseña (punto 5):** en login y registro de la app y en la pantalla `/auth`.
+El HTML monolítico hoy lee/escribe `user_settings.data.clientes`. Toco la capa de acceso a datos manteniendo TODA la UI:
 
-**Indicador de conexión (punto 9):** píldora arriba `● Online` / `● Offline (N pendientes)`.
+- Reemplazo `saveDB`/`loadDB`/`__applyRemote` para que hablen con `public.clients` (CRUD por fila, no blob JSON). Debounce de 600ms se mantiene.
+- **Historial por cliente**: la vista de cliente muestra `active_loan` arriba y renderiza `history[]` cronológico debajo (fecha, monto, tasa, cuotas, estado). Al marcar un préstamo como pagado y crear uno nuevo al mismo `client_key`, el anterior se mueve a `history`.
+- **Contador único**: `clientes.length` → cuenta filas (que ya son 1 por cliente).
+- **Etiquetas**: input de tags en la ficha, filtrables desde el buscador (busca en nombre, nequi y tags).
+- **Punto 8 confiabilidad**: `beforeunload`/`visibilitychange` → flush inmediato del debounce; toast rojo visible si el save a la nube falla (además del `console.error` actual); confirmación no solo en eliminar cliente sino también al revocar acceso.
+- **Panel de accesos compartidos**: nueva sección "Compartir acceso" con input email/username → `grant_client_access`, lista actual desde `list_my_access_grants`, revocar con confirmación → `revoke_client_access`. Y sección "Cuentas que te dieron acceso" desde `list_owners_shared_with_me` con selector para cambiar de "espacio" activo.
+- Realtime pasa a suscribirse a `clients` filtrado por owners visibles (el mío + los que me compartieron).
 
----
+## FASE 4 — UI/UX, offline y exports
 
-## Cambios en `src/routes/auth.tsx`
+**Punto 10 — Modo claro/oscuro:** paleta clara REAL (no invertida) diseñada aparte, toggle en la barra superior + opción "Automático" (system preference + hora). Convive con los temas de color (Morado/Mar/Bosque…): el tema define acento, el modo define superficie/texto.
 
-Reescribo para cubrir:
-- Tabs: **Correo**, **@Usuario**, **Invitado** (punto 4). Toggle explícito "¿Prefieres usar tu correo?" entre correo↔username.
-- Correo: signup + signin + Google + **"¿Olvidaste tu contraseña?"** (siempre visible + aparición contextual si email lleno y password vacío, punto 2).
-- Username: `@handle` + password. Registro llama a RPC `signup_with_username` (crea `auth.users` con email sintético `<handle>@username.prestapp.local` y crea `profiles.username`). Login busca el email por username y hace `signInWithPassword`. UNIQUE en DB (punto 3).
-- Invitado: entra directo a `/prestapp.html?guest=1`. Datos solo en localStorage. Botón "Guardar mi progreso creando cuenta" en la app que sube los clientes locales tras signup (punto 4).
-- Ojo de contraseña, validación de formato de email en cliente (punto 2), mensaje de error genérico "Credenciales inválidas" (punto 5).
-- Rate limit: antes de intentar login, llamada a `check_login_rate_limit(identifier)`; si bloqueado, muestra "Demasiados intentos, intenta en X minutos".
-- Nueva ruta `src/routes/reset-password.tsx` para el flujo recovery (`type=recovery` en hash → `updateUser({password})`).
+**Punto 9 — Offline real:** Service Worker (`public/sw.js`) con estrategia NetworkFirst para HTML y CacheFirst para assets hasheados, registrado con guardas de preview (no registrar en `id-preview--*`, `preview--*`, `lovableproject.com`), kill-switch `?sw=off`. Indicador online/offline en la UI. Cola local de mutaciones en IndexedDB cuando `!navigator.onLine`, drenada al volver online.
 
-## Configuración de Supabase Auth (punto 2)
+**Punto 11 — Exports:** botones nuevos en el panel de reportes → Excel (SheetJS `xlsx`, ya soportado) y PDF (`jspdf` + `jspdf-autotable`) con el mismo desglose mensual/semanal/anual. Backup JSON existente intacto.
 
-Habilito auto-confirmación de email (`auto_confirm_email: true`) vía la herramienta `supabase--configure_auth` para que el registro con correo entre directo sin pedir confirmar el buzón. Password HIBP también activo. Sign-ups permitidos. Anonymous OFF.
-
----
-
-## Modo offline real (punto 9)
-
-Añado `public/sw.js` con la estrategia mínima:
-- `NetworkFirst` para navegaciones HTML.
-- `CacheFirst` para `/prestapp.html` y CDNs de librerías ya usadas (fuentes, SheetJS, jsPDF, Chart.js…).
-- Registrar solo en producción, nunca en `id-preview--*`, `preview--*`, `.lovableproject.com`, ni dentro de iframe. Soporte `?sw=off` para desregistrar.
-
-La cola de cambios ya vive en `__db` arriba; el SW solo sirve el shell offline.
+**Head/SEO:** actualizo `<head>` de `__root.tsx` con título y descripción reales de PrestApp (no dejar defaults de Lovable).
 
 ---
 
-## Fuera de alcance en esta pasada
+## Riesgos y decisiones
 
-Emails transaccionales personalizados (los de recovery van con la plantilla por defecto de Supabase — funcional pero no marca PrestApp). Si lo quieres luego, se scaffoldea con Lovable Emails.
+- **Migración de `user_settings.data.clientes` → `public.clients`** es la parte más delicada. La haré idempotente (con `ON CONFLICT (owner_id, client_key)`), y dejo el JSON viejo intacto por si acaso — se puede releer si algo faltó.
+- **Cuenta super-admin**: necesito que me digas qué email o username es el tuyo para asignar el rol. Si prefieres, en Fase 1 dejo un RPC `claim_super_admin(_secret text)` con un secreto que tú introduces una sola vez y listo.
+- **Auto-confirm email**: activarlo cambia la política de auth de todo el proyecto — lo aplico solo si confirmas.
+- **HTML monolítico**: no reescribo la UI; solo cambio la capa de acceso a datos y añado secciones nuevas (compartir, tags, historial, exports, toggle tema, indicador offline).
 
----
+## Pregunta antes de empezar Fase 1
 
-## Orden de ejecución
+1. ¿Qué email o username usas tú, para asignarte `super_admin`? (o prefieres el RPC con secreto)
+2. ¿Confirmas activar **auto-confirm email** en Supabase Auth?
 
-1. Migración de DB (tablas, RLS, RPCs, realtime, seed super_admin manual después).
-2. `supabase--configure_auth` (auto-confirmación).
-3. Reescritura de `src/routes/auth.tsx` + nueva `reset-password.tsx`.
-4. Refactor de `prestapp.html`: capa `__db` nueva + agrupación por cliente + panel accesos + super-admin + tema claro + export + offline UI + ojo.
-5. `public/sw.js` + registro guardado.
-6. Verificación: build, prueba de login por username, invitación entre 2 cuentas, exportar PDF/Excel, toggle claro/oscuro, offline.
-
-Es un cambio grande y toca casi todo. ¿Le doy al plan tal cual o quieres ajustar algo antes de empezar?
+Con esas dos respuestas arranco Fase 1 en el próximo mensaje.
