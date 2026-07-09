@@ -1,14 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { getAdminRole, isAdmin } from "@/lib/admin-roles";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "PrestApp — Gestión de Préstamos" },
       { name: "description", content: "PrestApp: gestión rápida y segura de préstamos personales." },
-      { property: "og:title", content: "PrestApp — Gestión de Préstamos" },
-      { property: "og:description", content: "PrestApp: gestión rápida y segura de préstamos personales." },
     ],
   }),
   component: Index,
@@ -18,9 +17,15 @@ function Index() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const { data } = await supabase.auth.getSession();
+      const { data } = await supabase.auth.getUser();
       if (cancelled) return;
-      window.location.replace(data.session ? "/prestapp.html" : "/auth");
+      if (!data.user) {
+        window.location.replace("/auth");
+        return;
+      }
+      const role = getAdminRole(data.user);
+      if (isAdmin(role)) window.location.replace("/admin");
+      else window.location.replace("/prestapp.html");
     })();
     return () => { cancelled = true; };
   }, []);
