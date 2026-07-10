@@ -203,6 +203,7 @@ export type Database = {
       check_login_rate_limit: { Args: { _id: string }; Returns: Json }
       claim_super_admin: { Args: { _secret: string }; Returns: Json }
       email_for_username: { Args: { _username: string }; Returns: string }
+      get_my_role: { Args: never; Returns: string }
       grant_client_access: { Args: { _identifier: string }; Returns: Json }
       has_role: {
         Args: {
@@ -253,7 +254,7 @@ export type Database = {
       username_available: { Args: { _username: string }; Returns: boolean }
     }
     Enums: {
-      app_role: "super_admin"
+      app_role: "super-admin"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -381,7 +382,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["super_admin"],
+      app_role: ["super-admin"],
     },
   },
 } as const
