@@ -306,9 +306,25 @@ body.lh-tight{line-height:1.2!important;}body.lh-loose{line-height:1.9!important
 <div class="srow"><div class="slabels"><strong>Cuotas por defecto</strong><small>Al limpiar calculadora</small></div><div class="seg"><button class="sb on" data-sg="dq" data-v="1" onclick="dSet('dq',1)">1</button><button class="sb" data-sg="dq" data-v="2" onclick="dSet('dq',2)">2</button><button class="sb" data-sg="dq" data-v="3" onclick="dSet('dq',3)">3</button><button class="sb" data-sg="dq" data-v="4" onclick="dSet('dq',4)">4</button></div></div>
 <div class="srow"><div class="slabels"><strong>Posición del símbolo</strong><small>Moneda antes o después</small></div><div class="seg"><button class="sb on" data-sg="curPos" data-v="before" onclick="dSet('curPos','before')">$1,000</button><button class="sb" data-sg="curPos" data-v="after" onclick="dSet('curPos','after')">1,000$</button></div></div>
 </div></div>
+<div class="ssec" id="ss-admin">
+<div class="ssec-h" onclick="tSec('ss-admin')">🛡️ Panel Admin <span class="scar">▸</span></div>
+<div class="ssec-b">
+<div class="srow"><div class="slabels"><strong>Rango actual</strong><small>Rol del usuario conectado</small></div><div id="roleBadge" style="padding:6px 12px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);font-weight:600;font-size:.85em">Cargando…</div></div>
+<div class="srow"><div class="slabels"><strong>Acceso al Panel Admin</strong><small>Requiere contraseña de propietario</small></div><button class="apply-btn" onclick="openAdminGate()" style="padding:8px 14px">🔓 Entrar</button></div>
+</div></div>
 <div class="sapply"><button class="canc-btn" onclick="closeSett(true)">Cancelar</button><button class="apply-btn" onclick="applySettings()">✓ Aplicar cambios</button></div>
 </div></div>
-<div class="mov" id="mov" onclick="if(event.target===this)closeMod()">
+<div class="mov" id="admGate" onclick="if(event.target===this)closeAdminGate()" style="display:none">
+<div class="modal">
+<div class="micon w">🛡️</div>
+<div class="mtitle">Acceso a Panel Admin</div>
+<div class="mbody">
+<p style="margin:0 0 10px">Introduce la contraseña de propietario para desbloquear el acceso total al panel de administración.</p>
+<input id="admPwd" type="password" placeholder="Contraseña" autocomplete="off" style="width:100%;padding:10px 12px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);color:inherit;font-size:1em" onkeydown="if(event.key==='Enter')submitAdminGate()"/>
+<div id="admErr" style="color:#ff6b6b;font-size:.85em;margin-top:8px;display:none"></div>
+</div>
+<div class="macts"><button class="mcanc" onclick="closeAdminGate()">Cancelar</button><button class="mok" onclick="submitAdminGate()">Desbloquear</button></div>
+</div></div>
 <div class="modal"><div class="micon w"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></div>
 <div class="mtitle" id="mtitle">Confirmar</div><div class="mbody" id="mbody"></div>
 <div class="macts"><button class="mcanc" onclick="closeMod()">Cancelar</button><button class="mok" id="mok">Confirmar</button></div>
