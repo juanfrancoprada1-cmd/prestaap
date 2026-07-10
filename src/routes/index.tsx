@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { getAdminRole, isAdmin } from "@/lib/admin-roles";
+import { fetchAdminRole, isAdmin } from "@/lib/admin-roles";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -23,7 +23,7 @@ function Index() {
         window.location.replace("/auth");
         return;
       }
-      const role = getAdminRole(data.user);
+      const role = await fetchAdminRole(data.user);
       if (isAdmin(role)) window.location.replace("/admin");
       else window.location.replace("/prestapp.html");
     })();
