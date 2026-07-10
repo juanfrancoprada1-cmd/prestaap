@@ -1,5 +1,5 @@
 import { createFileRoute, Link, Outlet, useRouterState, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { LayoutDashboard, Users, HandCoins, Settings, LogOut, ShieldAlert } from "lucide-react";
 import {
   Sidebar,
@@ -16,7 +16,7 @@ import {
   SidebarFooter,
 } from "@/components/ui/sidebar";
 import { supabase } from "@/integrations/supabase/client";
-import { getAdminRole, isAdmin, type AdminRole } from "@/lib/admin-roles";
+import { fetchAdminRole, isAdmin, roleLabel, type AdminRole } from "@/lib/admin-roles";
 import { Button } from "@/components/ui/button";
 import type { User } from "@supabase/supabase-js";
 
@@ -34,17 +34,19 @@ const ALL_ITEMS = [
 function AdminLayout() {
   const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
+  const [role, setRole] = useState<AdminRole>("none");
   const [loading, setLoading] = useState(true);
   const path = useRouterState({ select: (s) => s.location.pathname });
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
+    (async () => {
+      const { data } = await supabase.auth.getUser();
       setUser(data.user);
+      const r = await fetchAdminRole(data.user);
+      setRole(r);
       setLoading(false);
-    });
+    })();
   }, []);
-
-  const role = useMemo(() => getAdminRole(user), [user]);
 
   useEffect(() => {
     if (loading) return;
@@ -94,7 +96,7 @@ function AdminLayout() {
           <SidebarHeader className="px-4 py-3 border-b">
             <div className="font-semibold">PrestApp Admin</div>
             <div className="text-xs text-muted-foreground truncate">
-              {role === "super-admin" ? "Super Admin" : "Sub Admin"}
+              Rango: <span className="font-medium text-foreground">{roleLabel(role)}</span>
             </div>
           </SidebarHeader>
           <SidebarContent>

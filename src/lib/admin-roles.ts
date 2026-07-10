@@ -1,18 +1,31 @@
 import type { User } from "@supabase/supabase-js";
-
-export const SUPER_ADMIN_UID = "26da9946-465f-4c90-820e-34ca57b8b2a2";
+import { supabase } from "@/integrations/supabase/client";
 
 export type AdminRole = "super-admin" | "sub-admin" | "none";
 
-export function getAdminRole(user: User | null | undefined): AdminRole {
+/**
+ * Fetch the current user's admin role from the `user_roles` table.
+ * Role source of truth is the DB, NOT user_metadata.
+ */
+export async function fetchAdminRole(user: User | null | undefined): Promise<AdminRole> {
   if (!user) return "none";
-  if (user.id === SUPER_ADMIN_UID) return "super-admin";
-  const role = (user.user_metadata as { role?: string } | null)?.role;
-  if (role === "super-admin") return "super-admin";
-  if (role === "sub-admin") return "sub-admin";
+  const { data, error } = await supabase
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", user.id);
+  if (error || !data) return "none";
+  const roles = data.map((r) => String(r.role));
+  if (roles.includes("super-admin")) return "super-admin";
+  if (roles.includes("sub-admin")) return "sub-admin";
   return "none";
 }
 
 export function isAdmin(role: AdminRole): boolean {
   return role === "super-admin" || role === "sub-admin";
+}
+
+export function roleLabel(role: AdminRole): string {
+  if (role === "super-admin") return "super-admin";
+  if (role === "sub-admin") return "sub-admin";
+  return "Usuario Normal";
 }
