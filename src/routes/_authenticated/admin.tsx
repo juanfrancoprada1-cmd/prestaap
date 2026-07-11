@@ -1,6 +1,6 @@
 import { createFileRoute, Link, Outlet, useRouterState, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { LayoutDashboard, Users, HandCoins, Settings, LogOut, ShieldAlert } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { LayoutDashboard, Users, HandCoins, Settings, LogOut, ShieldAlert, ChevronDown } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -15,8 +15,17 @@ import {
   SidebarHeader,
   SidebarFooter,
 } from "@/components/ui/sidebar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchAdminRole, isAdmin, roleLabel, type AdminRole } from "@/lib/admin-roles";
+import { usePrestappTheme } from "@/lib/prestapp-theme";
 import { Button } from "@/components/ui/button";
 import type { User } from "@supabase/supabase-js";
 
@@ -24,14 +33,18 @@ export const Route = createFileRoute("/_authenticated/admin")({
   component: AdminLayout,
 });
 
-const ALL_ITEMS = [
-  { title: "Dashboard", url: "/admin", icon: LayoutDashboard, roles: ["super-admin", "sub-admin"] as AdminRole[] },
-  { title: "Clientes", url: "/admin/clients", icon: Users, roles: ["super-admin"] as AdminRole[] },
-  { title: "Préstamos", url: "/admin/loans", icon: HandCoins, roles: ["super-admin"] as AdminRole[] },
-  { title: "Configuración", url: "/admin/settings", icon: Settings, roles: ["super-admin"] as AdminRole[] },
+type Item = { title: string; url: string; icon: typeof LayoutDashboard; roles: AdminRole[] };
+
+const ALL_ITEMS: Item[] = [
+  { title: "Dashboard",       url: "/admin",          icon: LayoutDashboard, roles: ["super-admin", "sub-admin"] },
+  { title: "Cuentas",         url: "/admin/accounts", icon: Users,           roles: ["super-admin"] },
+  { title: "Clientes",        url: "/admin/clients",  icon: Users,           roles: ["super-admin"] },
+  { title: "Préstamos",       url: "/admin/loans",    icon: HandCoins,       roles: ["super-admin"] },
+  { title: "Configuración",   url: "/admin/settings", icon: Settings,        roles: ["super-admin"] },
 ];
 
 function AdminLayout() {
+  usePrestappTheme();
   const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
   const [role, setRole] = useState<AdminRole>("none");
@@ -42,26 +55,23 @@ function AdminLayout() {
     (async () => {
       const { data } = await supabase.auth.getUser();
       setUser(data.user);
-      const r = await fetchAdminRole(data.user);
-      setRole(r);
+      setRole(await fetchAdminRole(data.user));
       setLoading(false);
     })();
   }, []);
 
   useEffect(() => {
     if (loading) return;
-    if (!isAdmin(role)) {
-      window.location.replace("/prestapp.html");
-    }
+    if (!isAdmin(role)) window.location.replace("/prestapp.html");
   }, [role, loading]);
 
-  // Sub-admin only sees Dashboard: block access to other admin routes
   useEffect(() => {
     if (loading) return;
-    if (role === "sub-admin" && path !== "/admin") {
-      navigate({ to: "/admin", replace: true });
-    }
+    if (role === "sub-admin" && path !== "/admin") navigate({ to: "/admin", replace: true });
   }, [role, path, loading, navigate]);
+
+  const items = useMemo(() => ALL_ITEMS.filter((i) => i.roles.includes(role)), [role]);
+  const current = items.find((i) => i.url === path) ?? items[0];
 
   if (loading) {
     return (
@@ -81,8 +91,6 @@ function AdminLayout() {
       </div>
     );
   }
-
-  const items = ALL_ITEMS.filter((i) => i.roles.includes(role));
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
@@ -128,9 +136,26 @@ function AdminLayout() {
           </SidebarFooter>
         </Sidebar>
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="h-12 flex items-center border-b px-2 gap-2 bg-background/80 backdrop-blur sticky top-0 z-10">
+          <header className="h-14 flex items-center border-b px-2 gap-2 bg-background/80 backdrop-blur sticky top-0 z-10">
             <SidebarTrigger />
-            <div className="text-sm font-medium">Panel de Control</div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="gap-1.5 font-semibold text-base">
+                  {current?.title ?? "Dashboard"}
+                  <ChevronDown className="h-4 w-4 opacity-70" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-56">
+                <DropdownMenuLabel>Cambiar vista</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {items.map((it) => (
+                  <DropdownMenuItem key={it.url} onSelect={() => navigate({ to: it.url })}>
+                    <it.icon className="h-4 w-4 mr-2 opacity-80" />
+                    {it.title}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
             <div className="ml-auto text-xs text-muted-foreground truncate max-w-[50%]">
               {user?.email ?? user?.id}
             </div>
