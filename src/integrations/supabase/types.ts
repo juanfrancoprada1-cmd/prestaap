@@ -199,6 +199,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      assign_sub_admin: { Args: { _identifier: string }; Returns: Json }
       can_access_owner: { Args: { _owner: string }; Returns: boolean }
       check_login_rate_limit: { Args: { _id: string }; Returns: Json }
       claim_super_admin: { Args: { _secret: string }; Returns: Json }
@@ -220,6 +221,18 @@ export type Database = {
           display_name: string
           email: string
           last_sign_in_at: string
+          user_id: string
+          username: string
+        }[]
+      }
+      list_all_accounts_with_roles: {
+        Args: never
+        Returns: {
+          created_at: string
+          display_name: string
+          email: string
+          last_sign_in_at: string
+          roles: string[]
           user_id: string
           username: string
         }[]
@@ -251,6 +264,7 @@ export type Database = {
       }
       resolve_identifier: { Args: { _id: string }; Returns: string }
       revoke_client_access: { Args: { _grantee: string }; Returns: undefined }
+      revoke_sub_admin: { Args: { _user_id: string }; Returns: Json }
       username_available: { Args: { _username: string }; Returns: boolean }
     }
     Enums: {

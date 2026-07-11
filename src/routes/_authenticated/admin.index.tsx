@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,6 +19,7 @@ function money(n: number) {
 }
 
 function DashboardPage() {
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [m, setM] = useState<Metrics>({ capitalActivo: 0, solicitudesPendientes: 0, clientesTotales: 0 });
@@ -65,9 +66,9 @@ function DashboardPage() {
   }, []);
 
   const cards = [
-    { title: "Capital activo en la calle", value: money(m.capitalActivo), icon: Wallet, hint: "Suma de préstamos activos" },
-    { title: "Solicitudes pendientes", value: m.solicitudesPendientes.toString(), icon: ClipboardList, hint: "Créditos por aprobar" },
-    { title: "Clientes registrados", value: m.clientesTotales.toString(), icon: Users2, hint: "Total de perfiles" },
+    { title: "Capital activo en la calle", value: money(m.capitalActivo), icon: Wallet, hint: "Suma de préstamos activos", to: "/admin/loans" as const },
+    { title: "Solicitudes pendientes", value: m.solicitudesPendientes.toString(), icon: ClipboardList, hint: "Créditos por aprobar", to: "/admin/loans" as const },
+    { title: "Clientes registrados", value: m.clientesTotales.toString(), icon: Users2, hint: "Total de perfiles — gestionar cuentas", to: "/admin/accounts" as const },
   ];
 
   return (
@@ -85,7 +86,7 @@ function DashboardPage() {
 
       <div className="grid gap-4 md:grid-cols-3">
         {cards.map((c) => (
-          <Card key={c.title}>
+          <Card key={c.title} onClick={() => navigate({ to: c.to })} className="cursor-pointer hover:border-primary/50 transition-colors">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">{c.title}</CardTitle>
               <c.icon className="h-4 w-4 text-muted-foreground" />
