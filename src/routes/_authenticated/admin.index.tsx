@@ -19,6 +19,7 @@ function money(n: number) {
 }
 
 function DashboardPage() {
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [m, setM] = useState<Metrics>({ capitalActivo: 0, solicitudesPendientes: 0, clientesTotales: 0 });
