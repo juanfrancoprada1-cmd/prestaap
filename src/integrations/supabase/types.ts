@@ -202,7 +202,6 @@ export type Database = {
       assign_sub_admin: { Args: { _identifier: string }; Returns: Json }
       can_access_owner: { Args: { _owner: string }; Returns: boolean }
       check_login_rate_limit: { Args: { _id: string }; Returns: Json }
-      claim_super_admin: { Args: { _secret: string }; Returns: Json }
       email_for_username: { Args: { _username: string }; Returns: string }
       get_my_role: { Args: never; Returns: string }
       grant_client_access: { Args: { _identifier: string }; Returns: Json }
@@ -257,7 +256,6 @@ export type Database = {
           username: string
         }[]
       }
-      migrate_user_settings_to_clients: { Args: never; Returns: Json }
       record_login_attempt: {
         Args: { _id: string; _ok: boolean }
         Returns: undefined
