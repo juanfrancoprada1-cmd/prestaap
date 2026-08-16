@@ -86,13 +86,20 @@ function DashboardPage() {
 
       <div className="grid gap-4 md:grid-cols-3">
         {cards.map((c) => (
-          <Card key={c.title} onClick={() => navigate({ to: c.to })} className="cursor-pointer hover:border-primary/50 transition-colors">
+          <Card
+            key={c.title}
+            onClick={() => navigate({ to: c.to })}
+            className="group relative cursor-pointer overflow-hidden border-border/60 bg-card/70 backdrop-blur transition-all hover:border-primary/50 hover:shadow-lg hover:-translate-y-0.5"
+          >
+            <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-primary to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">{c.title}</CardTitle>
-              <c.icon className="h-4 w-4 text-muted-foreground" />
+              <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{c.title}</CardTitle>
+              <span className="grid h-8 w-8 place-items-center rounded-lg bg-primary/10 text-primary">
+                <c.icon className="h-4 w-4" />
+              </span>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <div className="text-3xl font-bold tracking-tight">
                 {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : c.value}
               </div>
               <p className="text-xs text-muted-foreground mt-1">{c.hint}</p>
