@@ -1,6 +1,6 @@
 import { createFileRoute, Link, Outlet, useRouterState, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { LayoutDashboard, Users, HandCoins, Settings, LogOut, ShieldAlert, ChevronDown } from "lucide-react";
+import { LayoutDashboard, Users, HandCoins, Settings, LogOut, ShieldAlert, ChevronDown, Smartphone, ArrowLeftRight } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -97,14 +97,23 @@ function AdminLayout() {
     navigate({ to: "/auth", replace: true });
   };
 
+  const goApp = () => window.location.assign("/prestapp.html");
+
   return (
     <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-background">
+      <div className="min-h-screen flex w-full bg-gradient-to-br from-background via-background to-primary/5">
         <Sidebar collapsible="icon">
-          <SidebarHeader className="px-4 py-3 border-b">
-            <div className="font-semibold">PrestApp Admin</div>
-            <div className="text-xs text-muted-foreground truncate">
-              Rango: <span className="font-medium text-foreground">{roleLabel(role)}</span>
+          <SidebarHeader className="px-4 py-4 border-b">
+            <div className="flex items-center gap-2">
+              <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary/15 text-primary">
+                <ShieldAlert className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="font-semibold leading-tight truncate">PrestApp Admin</div>
+                <div className="text-[11px] text-muted-foreground truncate">
+                  Rango: <span className="font-medium text-primary">{roleLabel(role)}</span>
+                </div>
+              </div>
             </div>
           </SidebarHeader>
           <SidebarContent>
@@ -116,7 +125,7 @@ function AdminLayout() {
                     const active = path === item.url;
                     return (
                       <SidebarMenuItem key={item.url}>
-                        <SidebarMenuButton asChild isActive={active}>
+                        <SidebarMenuButton asChild isActive={active} tooltip={item.title}>
                           <Link to={item.url} className="flex items-center gap-2">
                             <item.icon className="h-4 w-4" />
                             <span>{item.title}</span>
@@ -128,6 +137,19 @@ function AdminLayout() {
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>
+            <SidebarGroup>
+              <SidebarGroupLabel>Aplicación</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton onClick={goApp} tooltip="Pantalla principal">
+                      <Smartphone className="h-4 w-4" />
+                      <span>Pantalla principal</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
           </SidebarContent>
           <SidebarFooter className="border-t p-2">
             <Button variant="ghost" size="sm" onClick={handleSignOut} className="w-full justify-start gap-2">
@@ -136,7 +158,7 @@ function AdminLayout() {
           </SidebarFooter>
         </Sidebar>
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="h-14 flex items-center border-b px-2 gap-2 bg-background/80 backdrop-blur sticky top-0 z-10">
+          <header className="h-14 flex items-center border-b px-2 gap-2 bg-background/70 backdrop-blur-md sticky top-0 z-10">
             <SidebarTrigger />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -154,14 +176,29 @@ function AdminLayout() {
                     {it.title}
                   </DropdownMenuItem>
                 ))}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={goApp}>
+                  <Smartphone className="h-4 w-4 mr-2 opacity-80" />
+                  Pantalla principal
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            <div className="ml-auto text-xs text-muted-foreground truncate max-w-[50%]">
-              {user?.email ?? user?.id}
+            <div className="ml-auto flex items-center gap-2 min-w-0">
+              <Button variant="outline" size="sm" onClick={goApp} className="gap-1.5 hidden sm:inline-flex">
+                <ArrowLeftRight className="h-3.5 w-3.5" /> Ir a PrestApp
+              </Button>
+              <Button variant="outline" size="icon" onClick={goApp} className="sm:hidden" aria-label="Ir a PrestApp">
+                <ArrowLeftRight className="h-4 w-4" />
+              </Button>
+              <span className="text-xs text-muted-foreground truncate max-w-[40vw]">
+                {user?.email ?? user?.id}
+              </span>
             </div>
           </header>
           <main className="flex-1 p-4 md:p-6 overflow-auto">
-            <Outlet />
+            <div className="mx-auto w-full max-w-6xl">
+              <Outlet />
+            </div>
           </main>
         </div>
       </div>
