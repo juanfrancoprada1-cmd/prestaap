@@ -473,6 +473,13 @@ body.lh-tight{line-height:1.2!important;}body.lh-loose{line-height:1.9!important
 <div class="period-nav" id="periodNav"><button class="pnav-btn" onclick="repPrev()">‹</button><div class="pnav-lbl" id="pnavLbl">—</div><button class="pnav-btn" onclick="repNext()">›</button></div>
 <div class="rbars" id="rbars"></div></div></div>
 </div>
+<div class="secout" id="pksec">
+<div class="sechead"><div class="sectitle"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="3"/><path d="M2 10h20"/></svg><span>Bolsillos</span></div><button class="eyebtn" onclick="pkNew()">+ Crear bolsillo</button></div>
+<div class="repcard">
+<div class="pktot"><span class="l">Saldo total</span><span class="v" id="pkTotal">$0</span></div>
+<div class="pkgrid" id="pkGrid"></div>
+</div>
+</div>
 <script>
 
 const MONTHS=[{n:'ENE',fn:'Enero',d:31},{n:'FEB',fn:'Febrero',d:28},{n:'MAR',fn:'Marzo',d:31},{n:'ABR',fn:'Abril',d:30},{n:'MAY',fn:'Mayo',d:31},{n:'JUN',fn:'Junio',d:30},{n:'JUL',fn:'Julio',d:31},{n:'AGO',fn:'Agosto',d:31},{n:'SEP',fn:'Septiembre',d:30},{n:'OCT',fn:'Octubre',d:31},{n:'NOV',fn:'Noviembre',d:30},{n:'DIC',fn:'Diciembre',d:31}];
