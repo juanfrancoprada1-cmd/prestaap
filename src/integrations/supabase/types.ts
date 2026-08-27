@@ -104,6 +104,74 @@ export type Database = {
         }
         Relationships: []
       }
+      group_members: {
+        Row: {
+          group_id: string
+          id: string
+          joined_at: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          group_id: string
+          id?: string
+          joined_at?: string
+          role?: string
+          user_id: string
+        }
+        Update: {
+          group_id?: string
+          id?: string
+          joined_at?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_members_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      groups: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          description: string | null
+          id: string
+          invite_code: string
+          name: string
+          owner_id: string
+          role_permissions: Json
+          updated_at: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          invite_code: string
+          name: string
+          owner_id: string
+          role_permissions?: Json
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          invite_code?: string
+          name?: string
+          owner_id?: string
+          role_permissions?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
       login_attempts: {
         Row: {
           attempted_at: string
@@ -275,10 +343,16 @@ export type Database = {
     Functions: {
       assign_sub_admin: { Args: { _identifier: string }; Returns: Json }
       can_access_owner: { Args: { _owner: string }; Returns: boolean }
+      can_write_owner: { Args: { _owner: string }; Returns: boolean }
       check_login_rate_limit: { Args: { _id: string }; Returns: Json }
       email_for_username: { Args: { _username: string }; Returns: string }
+      generate_invite_code: { Args: never; Returns: string }
       get_my_role: { Args: never; Returns: string }
       grant_client_access: { Args: { _identifier: string }; Returns: Json }
+      group_can_edit: {
+        Args: { _other: string; _user_id: string }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -286,6 +360,15 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_group_member: {
+        Args: { _group_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_group_owner: {
+        Args: { _group_id: string; _user_id: string }
+        Returns: boolean
+      }
+      join_group_by_code: { Args: { _code: string }; Returns: Json }
       link_email_to_current_user: { Args: { _email: string }; Returns: Json }
       list_all_accounts: {
         Args: never
@@ -306,6 +389,17 @@ export type Database = {
           email: string
           last_sign_in_at: string
           roles: string[]
+          user_id: string
+          username: string
+        }[]
+      }
+      list_group_members: {
+        Args: { _group_id: string }
+        Returns: {
+          display_name: string
+          email: string
+          joined_at: string
+          role: string
           user_id: string
           username: string
         }[]
@@ -334,9 +428,14 @@ export type Database = {
         Args: { _id: string; _ok: boolean }
         Returns: undefined
       }
+      regenerate_invite_code: { Args: { _group_id: string }; Returns: string }
       resolve_identifier: { Args: { _id: string }; Returns: string }
       revoke_client_access: { Args: { _grantee: string }; Returns: undefined }
       revoke_sub_admin: { Args: { _user_id: string }; Returns: Json }
+      shares_group_with: {
+        Args: { _other: string; _user_id: string }
+        Returns: boolean
+      }
       username_available: { Args: { _username: string }; Returns: boolean }
     }
     Enums: {
