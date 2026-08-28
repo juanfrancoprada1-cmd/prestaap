@@ -1,6 +1,6 @@
 import { createFileRoute, Link, Outlet, useRouterState, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { LayoutDashboard, Users, HandCoins, Settings, LogOut, ShieldAlert, ChevronDown, Smartphone, ArrowLeftRight } from "lucide-react";
+import { LayoutDashboard, Users, Users2, HandCoins, Settings, LogOut, ShieldAlert, ChevronDown, Smartphone, ArrowLeftRight } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
