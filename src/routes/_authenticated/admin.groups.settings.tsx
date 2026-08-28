@@ -185,7 +185,7 @@ function GroupSettingsPage() {
         </CardContent>
       </Card>
 
-      <InviteCodeCard code={active.group.invite_code} onRegenerate={regen} />
+      <InviteCodeCard code={active.group.invite_code} canRegenerate onRegenerate={regen} />
 
       <Card>
         <CardHeader>
