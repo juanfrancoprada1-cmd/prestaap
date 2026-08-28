@@ -40,8 +40,10 @@ const ALL_ITEMS: Item[] = [
   { title: "Cuentas",         url: "/admin/accounts", icon: Users,           roles: ["super-admin"] },
   { title: "Clientes",        url: "/admin/clients",  icon: Users,           roles: ["super-admin"] },
   { title: "Préstamos",       url: "/admin/loans",    icon: HandCoins,       roles: ["super-admin"] },
+  { title: "Grupos",          url: "/admin/groups",   icon: Users2,          roles: ["super-admin", "sub-admin"] },
   { title: "Configuración",   url: "/admin/settings", icon: Settings,        roles: ["super-admin"] },
 ];
+
 
 function AdminLayout() {
   usePrestappTheme();
