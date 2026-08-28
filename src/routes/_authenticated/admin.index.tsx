@@ -1,8 +1,12 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
+import { useActiveGroup, useCurrentUserId } from "@/lib/use-group";
+import { permsFor } from "@/lib/groups";
 import { Wallet, ClipboardList, Users2, Loader2 } from "lucide-react";
+
 
 export const Route = createFileRoute("/_authenticated/admin/")({
   component: DashboardPage,
@@ -107,6 +111,76 @@ function DashboardPage() {
           </Card>
         ))}
       </div>
+
+      <GroupPortfolio />
     </div>
   );
 }
+
+function GroupPortfolio() {
+  const { membership, loading } = useActiveGroup();
+  const uid = useCurrentUserId();
+  const group = membership?.group ?? null;
+  const perms = permsFor(group, membership?.role);
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["group-portfolio", group?.id],
+    enabled: !!group,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("clients")
+        .select("owner_id, active_loan")
+        .eq("archived", false);
+      if (error) throw error;
+      return (data ?? []) as { owner_id: string; active_loan: Record<string, unknown> | null }[];
+    },
+  });
+
+  if (loading || !group) return null;
+
+  const rows = data ?? [];
+  const sum = (list: typeof rows) =>
+    list.reduce((acc, r) => {
+      const l = r.active_loan;
+      if (!l) return acc;
+      const n = Number((l.monto ?? l.capital ?? l.amount ?? 0) as number);
+      return acc + (Number.isNaN(n) ? 0 : n);
+    }, 0);
+
+  const mine = rows.filter((r) => r.owner_id === uid);
+  const groupTotal = sum(rows);
+  const myTotal = sum(mine);
+  const hidden = !perms.nequi;
+
+  const stats = [
+    { label: "Saldo personal", value: hidden ? "••••" : money(myTotal), hint: `${mine.length} clientes tuyos` },
+    { label: "Saldo consolidado del grupo", value: hidden ? "••••" : money(groupTotal), hint: `${rows.length} clientes en total` },
+    { label: "Miembros aportando cartera", value: new Set(rows.map((r) => r.owner_id)).size.toString(), hint: `Tu rol: ${membership?.role}` },
+  ];
+
+  return (
+    <Card className="border-border/60 bg-card/70 backdrop-blur">
+      <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <div>
+          <CardTitle className="text-base">Cartera del grupo · {group.name}</CardTitle>
+          <p className="text-xs text-muted-foreground mt-1">
+            Clientes y préstamos consolidados de todos los miembros.
+          </p>
+        </div>
+        <Users2 className="h-5 w-5 text-primary" />
+      </CardHeader>
+      <CardContent className="grid gap-4 sm:grid-cols-3">
+        {stats.map((s) => (
+          <div key={s.label} className="rounded-lg border border-border/60 p-4">
+            <div className="text-xs uppercase tracking-wider text-muted-foreground">{s.label}</div>
+            <div className="mt-1 text-2xl font-bold tracking-tight">
+              {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : s.value}
+            </div>
+            <div className="text-xs text-muted-foreground mt-1">{s.hint}</div>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  );
+}
+

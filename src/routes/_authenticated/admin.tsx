@@ -1,6 +1,6 @@
 import { createFileRoute, Link, Outlet, useRouterState, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { LayoutDashboard, Users, HandCoins, Settings, LogOut, ShieldAlert, ChevronDown, Smartphone, ArrowLeftRight } from "lucide-react";
+import { LayoutDashboard, Users, Users2, HandCoins, Settings, LogOut, ShieldAlert, ChevronDown, Smartphone, ArrowLeftRight } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -40,8 +40,10 @@ const ALL_ITEMS: Item[] = [
   { title: "Cuentas",         url: "/admin/accounts", icon: Users,           roles: ["super-admin"] },
   { title: "Clientes",        url: "/admin/clients",  icon: Users,           roles: ["super-admin"] },
   { title: "Préstamos",       url: "/admin/loans",    icon: HandCoins,       roles: ["super-admin"] },
+  { title: "Grupos",          url: "/admin/groups",   icon: Users2,          roles: ["super-admin", "sub-admin"] },
   { title: "Configuración",   url: "/admin/settings", icon: Settings,        roles: ["super-admin"] },
 ];
+
 
 function AdminLayout() {
   usePrestappTheme();
@@ -67,8 +69,10 @@ function AdminLayout() {
 
   useEffect(() => {
     if (loading) return;
-    if (role === "sub-admin" && path !== "/admin") navigate({ to: "/admin", replace: true });
+    const allowed = role === "sub-admin" ? ["/admin", "/admin/groups", "/admin/groups/settings"] : null;
+    if (allowed && !allowed.includes(path)) navigate({ to: "/admin", replace: true });
   }, [role, path, loading, navigate]);
+
 
   const items = useMemo(() => ALL_ITEMS.filter((i) => i.roles.includes(role)), [role]);
   const current = items.find((i) => i.url === path) ?? items[0];
