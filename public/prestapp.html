@@ -441,7 +441,23 @@ body.lh-tight{line-height:1.2!important;}body.lh-loose{line-height:1.9!important
 <div class="cgrid" id="cgrid"></div>
 <button class="savebtn" onclick="saveClient()"><svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg><span data-i18n="btnSave">Guardar Cliente</span></button>
 </div></div>
+<div class="secout" id="fnsec">
+<div class="sechead"><div class="sectitle"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg><span>Resumen del mes</span></div><div class="mnav"><button class="pnav-btn" onclick="fnPrev()">‹</button><span class="mnav-lbl" id="fnLbl">—</span><button class="pnav-btn" onclick="fnNext()">›</button></div></div>
+<div class="repcard">
+<div class="fngrid">
+<div class="fnc fn-l"><div class="fnl">Prestado</div><div class="fnv" id="fnLent">$0</div><div class="fnn" id="fnLentN">0 préstamos</div></div>
+<div class="fnc fn-p"><div class="fnl">Cobrado</div><div class="fnv" id="fnPaid">$0</div><div class="fnn" id="fnPaidN">0 abonos</div></div>
+<div class="fnc fn-d"><div class="fnl">Te deben</div><div class="fnv" id="fnDue">$0</div><div class="fnn" id="fnDueN">cuotas pendientes</div></div>
+<div class="fnc fn-g"><div class="fnl">Ganancia cobrada</div><div class="fnv" id="fnProf">$0</div><div class="fnn">intereses del mes</div></div>
+</div>
+</div>
+<div class="vencbox" id="vencBox" style="display:none">
+<div class="vench">⚠️ Cuotas que vencen esta semana <span class="vencbdg" id="vencCt">0</span></div>
+<div id="vencList"></div>
+</div>
+</div>
 <div class="secout" id="clsec">
+
 <div class="sechead"><div class="sectitle"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span data-i18n="sectionClients">Clientes</span></div><div class="cnbdg" id="clcount">0 clientes</div></div>
 <div class="statsbar">
 <div class="sbcard sb-act clk" onclick="setFil('act')"><div class="sbnum na" id="sbA">0</div><div class="sblbl" data-i18n="sbActive">Activos</div></div>
