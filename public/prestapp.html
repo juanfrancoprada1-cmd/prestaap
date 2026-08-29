@@ -542,7 +542,7 @@ const I18N={es:{sub:'GESTION DE PRESTAMOS',clear:'Limpiar',copy:'Copiar',customi
 const S={amount:0,rate:0,term:'1m',month:new Date().getMonth(),moraDays:0,numCuotas:1,cuotas:[],interest:0,totalToPay:0,dailyMora:0,totalMora:0};
 const C={name:'',nequi:'',date:'',note:''};
 const DB={clients:[],settings:{sound:true,sndClick:true,sndOk:true,sndErr:true,sndSave:true,sndDel:true,vol:70,sndTheme:'classic',fs:'md',ff:'mono',fw:'400',accent:'g',mc:'ora',theme:'dark',anim:true,animFade:true,animHov:true,animBar:true,animProg:true,animToast:true,animPulse:true,animBtn:true,animSpd:'norm',lang:'es',currency:'$',numSep:'comma',radius:'3',cardStyle:'border',bg:'grid',density:'normal',shadows:false,simple:false,hideProfit:false}};
-const UI={count:5,q:'',sort:'new',fil:'all',repTab:'monthly',openDets:new Set(),repYear:new Date().getFullYear(),repMonth:new Date().getMonth(),adv:{amtMin:'',amtMax:'',df:'',dt:''}};
+const UI={count:5,q:'',sort:'new',fil:'all',repTab:'monthly',openDets:new Set(),repYear:new Date().getFullYear(),repMonth:new Date().getMonth(),fnYear:new Date().getFullYear(),fnMonth:new Date().getMonth(),adv:{amtMin:'',amtMax:'',df:'',dt:''}};
 let DRAFT={},SBCK={},modCb=null,CUR='$',NSEP='comma',LCUR='es',actx=null;
 function todayStr(){return new Date().toISOString().split('T')[0];}
 function fmt(n){if(n==null||isNaN(n))return'—';const s=NSEP==='dot'?Math.round(n).toLocaleString('de-DE'):Math.round(n).toLocaleString('en-US');return CUR+s;}
