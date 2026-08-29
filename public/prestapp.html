@@ -1002,6 +1002,42 @@ function qPay(cid,qi){
 const _RCD=renderClients;
 renderClients=function(){_RCD();renderDash();};
 
+
+/* ===== Historial de pagos, resumen del mes, alertas de vencimiento y PDF ===== */
+function payList(cl){return cl.cuotas.filter(c=>c.paid).map(c=>({num:c.num,value:c.value||0,date:c.paidDate||c.date||''})).sort((a,b)=>String(b.date).localeCompare(String(a.date)));}
+function payHist(cl){const ps=payList(cl);const tot=ps.reduce((s,x)=>s+x.value,0);let h='<div class="det-lbl">Historial de pagos</div><div class="phbox">';if(!ps.length){h+='<div style="font-size:.66rem;color:var(--mut)">Sin abonos registrados</div>';}else{h+=ps.map(x=>'<div class="phrow"><span>Cuota #'+x.num+' <span style="color:var(--mut)">'+dD(x.date)+'</span></span><span class="phv">'+fmt(x.value)+'</span></div>').join('');h+='<div class="phrow"><span style="font-weight:700">Total abonado ('+ps.length+')</span><span class="phv">'+fmt(tot)+'</span></div>';}return h+'</div>';}
+function fnPrev(){UI.fnMonth--;if(UI.fnMonth<0){UI.fnMonth=11;UI.fnYear--;}renderFin();}
+function fnNext(){UI.fnMonth++;if(UI.fnMonth>11){UI.fnMonth=0;UI.fnYear++;}renderFin();}
+function inMonth(d,y,m){if(!d)return false;const dt=new Date(String(d).slice(0,10)+'T00:00:00');return dt.getFullYear()===y&&dt.getMonth()===m;}
+function renderFin(){const y=UI.fnYear,m=UI.fnMonth;const lbl=document.getElementById('fnLbl');if(lbl)lbl.textContent=MONTHS[m].fn+' '+y;
+let lent=0,lentN=0,paidAmt=0,paidN=0,due=0,dueN=0,prof=0;
+for(const cl of DB.clients){if(inMonth(cl.loanDate,y,m)){lent+=cl.amount||0;lentN++;}
+const inter=cl.interest||0,tot=cl.totalToPay||1;
+for(const c of cl.cuotas){if(c.paid){const pd=c.paidDate||c.date;if(inMonth(pd,y,m)){paidAmt+=c.value||0;paidN++;prof+=(c.value/tot)*inter;}}else{due+=c.value||0;dueN++;}}}
+const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+set('fnLent',fmt(lent));set('fnLentN',lentN+(lentN===1?' préstamo':' préstamos'));
+set('fnPaid',fmt(paidAmt));set('fnPaidN',paidN+(paidN===1?' abono':' abonos'));
+set('fnDue',fmt(due));set('fnDueN',dueN+' cuotas pendientes');
+set('fnProf',fmt(prof));
+renderVenc();}
+function renderVenc(){const box=document.getElementById('vencBox');if(!box)return;const today=new Date();today.setHours(0,0,0,0);const lim=new Date(today.getTime()+7*864e5);const rows=[];
+for(const cl of DB.clients){for(const c of cl.cuotas){if(c.paid||!c.date)continue;const dt=new Date(c.date+'T00:00:00');if(dt>lim)continue;const days=Math.floor((dt-today)/864e5);rows.push({name:cl.name,id:cl.id,num:c.num,value:c.value||0,date:c.date,days:days});}}
+rows.sort((a,b)=>a.days-b.days);
+if(!rows.length){box.style.display='none';return;}
+box.style.display='block';document.getElementById('vencCt').textContent=rows.length;
+document.getElementById('vencList').innerHTML=rows.slice(0,20).map(r=>{const late=r.days<0;const txt=late?('vencida hace '+Math.abs(r.days)+' d'):(r.days===0?'vence hoy':'en '+r.days+' d');return '<div class="vencrow'+(late?' late':'')+'"><span><span class="vn">'+esc(r.name)+'</span> <span class="vd">Cuota #'+r.num+' · '+dD(r.date)+' · '+txt+'</span></span><span>'+fmt(r.value)+'</span></div>';}).join('');}
+function expPDF(cid){const cl=DB.clients.find(c=>c.id===cid);if(!cl){toast('Cliente no encontrado','e');return;}
+const ps=payList(cl),abon=ps.reduce((s,x)=>s+x.value,0),mora=getMora(cl),pend=pendDue(cl);
+const rows=cl.cuotas.map(c=>'<tr><td>#'+c.num+'</td><td>'+(c.date?dD(c.date):'—')+'</td><td>'+fmt(c.value)+'</td><td>'+(c.paid?'Pagada':'Pendiente')+'</td><td>'+(c.paidDate?dD(c.paidDate):'—')+'</td></tr>').join('');
+const html='<!doctype html><html><head><meta charset="utf-8"><title>Estado de cuenta - '+esc(cl.name)+'</title><style>body{font-family:Arial,Helvetica,sans-serif;color:#111;padding:28px;max-width:720px;margin:auto}h1{font-size:20px;margin:0}h2{font-size:13px;margin:22px 0 8px;text-transform:uppercase;letter-spacing:.06em;color:#555}.hd{border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:flex-end}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #ccc;padding:6px 8px;text-align:left}th{background:#f2f2f2}.g{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px}.g div span{font-weight:bold}.ft{margin-top:24px;font-size:10px;color:#777;text-align:center}</style></head><body><div class="hd"><div><h1>PrestApp</h1><div style="font-size:11px;color:#666">Estado de cuenta</div></div><div style="font-size:11px;text-align:right">Emitido: '+new Date().toLocaleDateString('es')+'</div></div>'
++'<h2>Cliente</h2><div class="g"><div>Nombre: <span>'+esc(cl.name)+'</span></div><div>Nequi: <span>'+esc(cl.nequi||'—')+'</span></div><div>Fecha del préstamo: <span>'+dD(cl.loanDate)+'</span></div><div>Tasa: <span>'+cl.rate+'%</span></div></div>'
++'<h2>Resumen</h2><div class="g"><div>Capital: <span>'+fmt(cl.amount)+'</span></div><div>Interés: <span>'+fmt(cl.interest||0)+'</span></div><div>Total a pagar: <span>'+fmt(cl.totalToPay)+'</span></div><div>Abonado: <span>'+fmt(abon)+'</span></div><div>Saldo pendiente: <span>'+fmt(pend)+'</span></div><div>Mora acumulada: <span>'+fmt(mora>0?mora:0)+'</span></div></div>'
++'<h2>Cuotas</h2><table><thead><tr><th>Cuota</th><th>Vencimiento</th><th>Valor</th><th>Estado</th><th>Pagado el</th></tr></thead><tbody>'+rows+'</tbody></table>'
++'<h2>Historial de pagos</h2>'+(ps.length?'<table><thead><tr><th>Fecha</th><th>Cuota</th><th>Monto</th></tr></thead><tbody>'+ps.map(x=>'<tr><td>'+dD(x.date)+'</td><td>#'+x.num+'</td><td>'+fmt(x.value)+'</td></tr>').join('')+'</tbody></table>':'<div style="font-size:12px">Sin abonos registrados</div>')
++(cl.note?'<h2>Nota</h2><div style="font-size:12px">'+esc(cl.note)+'</div>':'')
++'<div class="ft">Documento generado por PrestApp — usa "Guardar como PDF" en el diálogo de impresión.</div></body></html>';
+const w=window.open('','_blank');if(!w){toast('Permite ventanas emergentes para exportar','e');return;}
+w.document.write(html);w.document.close();setTimeout(()=>{try{w.focus();w.print();}catch(e){}},350);toast('Estado de cuenta listo','s');}
 </script>
 </body>
 </html>
