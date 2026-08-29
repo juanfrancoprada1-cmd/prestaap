@@ -441,7 +441,23 @@ body.lh-tight{line-height:1.2!important;}body.lh-loose{line-height:1.9!important
 <div class="cgrid" id="cgrid"></div>
 <button class="savebtn" onclick="saveClient()"><svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg><span data-i18n="btnSave">Guardar Cliente</span></button>
 </div></div>
+<div class="secout" id="fnsec">
+<div class="sechead"><div class="sectitle"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg><span>Resumen del mes</span></div><div class="mnav"><button class="pnav-btn" onclick="fnPrev()">‹</button><span class="mnav-lbl" id="fnLbl">—</span><button class="pnav-btn" onclick="fnNext()">›</button></div></div>
+<div class="repcard">
+<div class="fngrid">
+<div class="fnc fn-l"><div class="fnl">Prestado</div><div class="fnv" id="fnLent">$0</div><div class="fnn" id="fnLentN">0 préstamos</div></div>
+<div class="fnc fn-p"><div class="fnl">Cobrado</div><div class="fnv" id="fnPaid">$0</div><div class="fnn" id="fnPaidN">0 abonos</div></div>
+<div class="fnc fn-d"><div class="fnl">Te deben</div><div class="fnv" id="fnDue">$0</div><div class="fnn" id="fnDueN">cuotas pendientes</div></div>
+<div class="fnc fn-g"><div class="fnl">Ganancia cobrada</div><div class="fnv" id="fnProf">$0</div><div class="fnn">intereses del mes</div></div>
+</div>
+</div>
+<div class="vencbox" id="vencBox" style="display:none">
+<div class="vench">⚠️ Cuotas que vencen esta semana <span class="vencbdg" id="vencCt">0</span></div>
+<div id="vencList"></div>
+</div>
+</div>
 <div class="secout" id="clsec">
+
 <div class="sechead"><div class="sectitle"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span data-i18n="sectionClients">Clientes</span></div><div class="cnbdg" id="clcount">0 clientes</div></div>
 <div class="statsbar">
 <div class="sbcard sb-act clk" onclick="setFil('act')"><div class="sbnum na" id="sbA">0</div><div class="sblbl" data-i18n="sbActive">Activos</div></div>
@@ -489,7 +505,33 @@ body.lh-tight{line-height:1.2!important;}body.lh-loose{line-height:1.9!important
 <div class="pkgrid" id="pkGrid"></div>
 </div>
 </div>
+<style>
+.mnav{display:flex;align-items:center;gap:8px}
+.mnav-lbl{font-size:.72rem;color:var(--mut);min-width:96px;text-align:center}
+.fngrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.fnc{background:var(--surf);border:1px solid var(--bdr);border-radius:12px;padding:12px}
+.fnc.fn-l{border-left:3px solid var(--acc2)}
+.fnc.fn-p{border-left:3px solid var(--acc)}
+.fnc.fn-d{border-left:3px solid var(--warn,#f5a623)}
+.fnc.fn-g{border-left:3px solid var(--acc)}
+.fnl{font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.fnv{font-size:1.05rem;font-weight:700;margin-top:4px}
+.fnn{font-size:.58rem;color:var(--mut);margin-top:2px}
+.vencbox{margin-top:12px;border:1px solid var(--warn,#f5a623);border-radius:12px;padding:12px;background:rgba(245,166,35,.07)}
+.vench{font-size:.72rem;font-weight:700;display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.vencbdg{background:var(--warn,#f5a623);color:#111;border-radius:20px;padding:1px 8px;font-size:.6rem}
+.vencrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px dashed var(--bdr);font-size:.68rem}
+.vencrow .vn{font-weight:600}
+.vencrow .vd{color:var(--mut);font-size:.6rem}
+.vencrow.late .vd{color:var(--mora,#ff5c5c)}
+.phbox{margin-top:8px}
+.phrow{display:flex;justify-content:space-between;gap:8px;font-size:.66rem;padding:5px 0;border-top:1px dashed var(--bdr)}
+.phrow .phv{font-weight:700;color:var(--acc)}
+.pdfbtn{margin-top:10px;width:100%;background:transparent;border:1px dashed var(--bdr);color:var(--mut);border-radius:10px;padding:8px;font-size:.68rem;cursor:pointer}
+.pdfbtn:hover{color:var(--acc);border-color:var(--acc)}
+</style>
 <script>
+
 
 const MONTHS=[{n:'ENE',fn:'Enero',d:31},{n:'FEB',fn:'Febrero',d:28},{n:'MAR',fn:'Marzo',d:31},{n:'ABR',fn:'Abril',d:30},{n:'MAY',fn:'Mayo',d:31},{n:'JUN',fn:'Junio',d:30},{n:'JUL',fn:'Julio',d:31},{n:'AGO',fn:'Agosto',d:31},{n:'SEP',fn:'Septiembre',d:30},{n:'OCT',fn:'Octubre',d:31},{n:'NOV',fn:'Noviembre',d:30},{n:'DIC',fn:'Diciembre',d:31}];
 const AMAP={g:'#00e5a0',b:'#00b8ff',p:'#9b59ff',k:'#ff5ca8',o:'#ff8c00',y:'#e8ff00',red:'#ff4444'};
@@ -500,7 +542,7 @@ const I18N={es:{sub:'GESTION DE PRESTAMOS',clear:'Limpiar',copy:'Copiar',customi
 const S={amount:0,rate:0,term:'1m',month:new Date().getMonth(),moraDays:0,numCuotas:1,cuotas:[],interest:0,totalToPay:0,dailyMora:0,totalMora:0};
 const C={name:'',nequi:'',date:'',note:''};
 const DB={clients:[],settings:{sound:true,sndClick:true,sndOk:true,sndErr:true,sndSave:true,sndDel:true,vol:70,sndTheme:'classic',fs:'md',ff:'mono',fw:'400',accent:'g',mc:'ora',theme:'dark',anim:true,animFade:true,animHov:true,animBar:true,animProg:true,animToast:true,animPulse:true,animBtn:true,animSpd:'norm',lang:'es',currency:'$',numSep:'comma',radius:'3',cardStyle:'border',bg:'grid',density:'normal',shadows:false,simple:false,hideProfit:false}};
-const UI={count:5,q:'',sort:'new',fil:'all',repTab:'monthly',openDets:new Set(),repYear:new Date().getFullYear(),repMonth:new Date().getMonth(),adv:{amtMin:'',amtMax:'',df:'',dt:''}};
+const UI={count:5,q:'',sort:'new',fil:'all',repTab:'monthly',openDets:new Set(),repYear:new Date().getFullYear(),repMonth:new Date().getMonth(),fnYear:new Date().getFullYear(),fnMonth:new Date().getMonth(),adv:{amtMin:'',amtMax:'',df:'',dt:''}};
 let DRAFT={},SBCK={},modCb=null,CUR='$',NSEP='comma',LCUR='es',actx=null;
 function todayStr(){return new Date().toISOString().split('T')[0];}
 function fmt(n){if(n==null||isNaN(n))return'—';const s=NSEP==='dot'?Math.round(n).toLocaleString('de-DE'):Math.round(n).toLocaleString('en-US');return CUR+s;}
@@ -542,8 +584,8 @@ function getStatus(cl){if(cl.cuotas.every(c=>c.paid))return'paid';const today=ne
 function getMora(cl){const today=new Date();today.setHours(0,0,0,0);let tot=0;for(const c of cl.cuotas){if(!c.paid&&c.date){const due=new Date(c.date+'T00:00:00');const d=Math.floor((today-due)/864e5);if(d>=6)tot+=cl.dailyMora*(d-5);}}return tot;}
 function updStats(){const act=DB.clients.filter(c=>getStatus(c)==='act');const mor=DB.clients.filter(c=>getStatus(c)==='mora');const pai=DB.clients.filter(c=>getStatus(c)==='paid');const cap=[...act,...mor].reduce((s,c)=>s+c.amount,0);document.getElementById('sbA').textContent=act.length;document.getElementById('sbM').textContent=mor.length;document.getElementById('sbP').textContent=pai.length;document.getElementById('sbC').textContent=fmt(cap);}
 function getFilt(){let list=[...DB.clients];if(UI.q){const q=UI.q.toLowerCase();list=list.filter(c=>c.name.toLowerCase().includes(q)||(c.nequi||'').includes(q)||(c.note||'').toLowerCase().includes(q));}if(UI.fil!=='all')list=list.filter(c=>getStatus(c)===UI.fil);const{amtMin,amtMax,df,dt}=UI.adv;if(amtMin)list=list.filter(c=>c.amount>=(parseFloat(amtMin)||0));if(amtMax)list=list.filter(c=>c.amount<=(parseFloat(amtMax)||Infinity));if(df)list=list.filter(c=>c.loanDate>=df);if(dt)list=list.filter(c=>c.loanDate<=dt);if(UI.sort==='new')list.sort((a,b)=>new Date(b.savedAt)-new Date(a.savedAt));else if(UI.sort==='old')list.sort((a,b)=>new Date(a.savedAt)-new Date(b.savedAt));else if(UI.sort==='amtH')list.sort((a,b)=>b.amount-a.amount);else if(UI.sort==='amtL')list.sort((a,b)=>a.amount-b.amount);return list;}
-function renderClients(){updStats();const all=getFilt(),shown=all.slice(0,UI.count);document.getElementById('lmwrap').style.display=all.length>UI.count?'block':'none';document.getElementById('clcount').textContent=DB.clients.length+(DB.clients.length===1?' cliente':' clientes');const con=document.getElementById('cllist');if(!shown.length){con.innerHTML='<div class="nocl">'+(DB.clients.length===0?'Aun no hay clientes guardados':'No se encontraron clientes')+'</div>';return;}con.innerHTML=shown.map(cl=>{const st=getStatus(cl),mora=getMora(cl),paid=cl.cuotas.filter(c=>c.paid).length;const stL={act:'Activo',paid:'Pagado',mora:'En mora'}[st],stC={act:'sta',paid:'stp',mora:'stm'}[st];return'<div class="ccard s'+st+'" data-id="'+cl.id+'"><div class="csum" onclick="tDet(\''+cl.id+'\')"><div class="cleft"><div class="cname">'+esc(cl.name)+'</div><div class="cmeta"><span class="cm">'+dD(cl.loanDate)+'</span>'+(cl.nequi?'<span class="cm">'+esc(cl.nequi)+'</span>':'')+'<span class="stbdg '+stC+'" id="stb-'+cl.id+'">'+stL+'</span></div></div><div class="cmid"><div class="ctbig">'+fmt(cl.totalToPay+(mora>0?mora:0))+'</div><div class="ccsm">Capital: '+fmt(cl.amount)+'</div><div class="cqct" id="cqct-'+cl.id+'">'+paid+'/'+cl.numCuotas+' cuotas</div></div><div class="cact" onclick="event.stopPropagation()"><button class="verbtn" id="vb-'+cl.id+'" onclick="tDet(\''+cl.id+'\')">Ver mas</button><button class="delbtn" onclick="askDel(\''+cl.id+'\',\''+esc(cl.name)+'\')">x</button></div></div><div class="cdet" id="det-'+cl.id+'">'+buildDet(cl,mora)+'</div></div>';}).join('');UI.openDets.forEach(id=>{const el=document.getElementById('det-'+id);if(el){el.classList.add('open');const btn=document.getElementById('vb-'+id);if(btn)btn.textContent='Ver menos';}});}
-function buildDet(cl,mora){const inter=cl.interest||0;const paidInt=cl.cuotas.filter(c=>c.paid).reduce((s,c)=>s+(cl.totalToPay>0?c.value/cl.totalToPay:0)*inter,0);return'<div class="dgrid"><div class="dm"><div class="ml">Capital</div><div class="mv cap">'+fmt(cl.amount)+'</div></div><div class="dm"><div class="ml">Interes</div><div class="mv r">'+fmt(inter)+'</div></div><div class="dm"><div class="ml">Tasa</div><div class="mv b">'+cl.rate+'%</div></div><div class="dm"><div class="ml">Tipo</div><div class="mv" style="font-size:.78rem">'+(cl.term==='1.5m'?'1.5 meses':'1 mes')+'</div></div>'+(mora>0?'<div class="dm"><div class="ml">Mora hoy</div><div class="mv o">'+fmt(mora)+'</div></div>':'')+'<div class="dm"><div class="ml">Ganancia</div><div class="mv g">'+fmt(paidInt)+'</div></div><div class="dm"><div class="ml">Total adeudado</div><div class="mv">'+fmt(pendDue(cl)+(mora>0?mora:0))+'</div></div></div>'+(cl.note?'<div class="notebox">'+esc(cl.note)+'</div>':'')+'<div class="det-lbl">Cuotas</div><div class="cdgrid">'+cl.cuotas.map((c,i)=>{const today=new Date();today.setHours(0,0,0,0);let od=0;if(!c.paid&&c.date){const due=new Date(c.date+'T00:00:00');const d=Math.floor((today-due)/864e5);if(d>=6)od=d-5;}return'<div class="cdc '+(c.paid?'cdc-paid':'')+'"><div class="cdn"><span>Cuota #'+c.num+'</span><span style="display:flex;gap:5px;align-items:center"><button class="qedit" title="Editar fechas" onclick="editCuotaOpen(\''+cl.id+'\','+i+')">✎</button><span class="pill '+(c.paid?'pp':'pn')+'">'+(c.paid?'v':'o')+'</span></span></div><div class="cdv '+(c.paid?'g':'')+'">'+fmt(c.value)+'</div>'+(od>0?'<div style="font-size:.56rem;color:var(--mora)">'+od+' dias mora</div>':'')+'<div class="cdc-row"><label>Vencimiento</label><span class="cdc-val">'+(c.date?dD(c.date):'—')+'</span></div><div class="cdc-row"><label>Fecha pagado</label><span class="cdc-val">'+(c.paidDate?dD(c.paidDate):'—')+'</span></div>'+(c.updatedAt?'<div class="cdc-ed">✎ editada '+dD(String(c.updatedAt).slice(0,10))+'</div>':'')+(c.note?'<div style="font-size:.55rem;color:var(--mut);margin-top:4px">'+esc(c.note)+'</div>':'')+'<div class="cdck"><input type="checkbox" class="cdckx" id="dck-'+cl.id+'-'+i+'" '+(c.paid?'checked':'')+' onchange="tgCuota(\''+cl.id+'\','+i+',this.checked)"/><label class="cdcklbl" for="dck-'+cl.id+'-'+i+'">'+(c.paid?'Marcar pendiente':'Marcar pagada')+'</label></div></div>';}).join('')+'</div><button class="addq-btn" onclick="addCuotaOpen(\''+cl.id+'\')">+ Agregar cuota</button>';}
+function renderClients(){updStats();renderFin();const all=getFilt(),shown=all.slice(0,UI.count);document.getElementById('lmwrap').style.display=all.length>UI.count?'block':'none';document.getElementById('clcount').textContent=DB.clients.length+(DB.clients.length===1?' cliente':' clientes');const con=document.getElementById('cllist');if(!shown.length){con.innerHTML='<div class="nocl">'+(DB.clients.length===0?'Aun no hay clientes guardados':'No se encontraron clientes')+'</div>';return;}con.innerHTML=shown.map(cl=>{const st=getStatus(cl),mora=getMora(cl),paid=cl.cuotas.filter(c=>c.paid).length;const stL={act:'Activo',paid:'Pagado',mora:'En mora'}[st],stC={act:'sta',paid:'stp',mora:'stm'}[st];return'<div class="ccard s'+st+'" data-id="'+cl.id+'"><div class="csum" onclick="tDet(\''+cl.id+'\')"><div class="cleft"><div class="cname">'+esc(cl.name)+'</div><div class="cmeta"><span class="cm">'+dD(cl.loanDate)+'</span>'+(cl.nequi?'<span class="cm">'+esc(cl.nequi)+'</span>':'')+'<span class="stbdg '+stC+'" id="stb-'+cl.id+'">'+stL+'</span></div></div><div class="cmid"><div class="ctbig">'+fmt(cl.totalToPay+(mora>0?mora:0))+'</div><div class="ccsm">Capital: '+fmt(cl.amount)+'</div><div class="cqct" id="cqct-'+cl.id+'">'+paid+'/'+cl.numCuotas+' cuotas</div></div><div class="cact" onclick="event.stopPropagation()"><button class="verbtn" id="vb-'+cl.id+'" onclick="tDet(\''+cl.id+'\')">Ver mas</button><button class="delbtn" onclick="askDel(\''+cl.id+'\',\''+esc(cl.name)+'\')">x</button></div></div><div class="cdet" id="det-'+cl.id+'">'+buildDet(cl,mora)+'</div></div>';}).join('');UI.openDets.forEach(id=>{const el=document.getElementById('det-'+id);if(el){el.classList.add('open');const btn=document.getElementById('vb-'+id);if(btn)btn.textContent='Ver menos';}});}
+function buildDet(cl,mora){const inter=cl.interest||0;const paidInt=cl.cuotas.filter(c=>c.paid).reduce((s,c)=>s+(cl.totalToPay>0?c.value/cl.totalToPay:0)*inter,0);return'<div class="dgrid"><div class="dm"><div class="ml">Capital</div><div class="mv cap">'+fmt(cl.amount)+'</div></div><div class="dm"><div class="ml">Interes</div><div class="mv r">'+fmt(inter)+'</div></div><div class="dm"><div class="ml">Tasa</div><div class="mv b">'+cl.rate+'%</div></div><div class="dm"><div class="ml">Tipo</div><div class="mv" style="font-size:.78rem">'+(cl.term==='1.5m'?'1.5 meses':'1 mes')+'</div></div>'+(mora>0?'<div class="dm"><div class="ml">Mora hoy</div><div class="mv o">'+fmt(mora)+'</div></div>':'')+'<div class="dm"><div class="ml">Ganancia</div><div class="mv g">'+fmt(paidInt)+'</div></div><div class="dm"><div class="ml">Total adeudado</div><div class="mv">'+fmt(pendDue(cl)+(mora>0?mora:0))+'</div></div></div>'+(cl.note?'<div class="notebox">'+esc(cl.note)+'</div>':'')+'<div class="det-lbl">Cuotas</div><div class="cdgrid">'+cl.cuotas.map((c,i)=>{const today=new Date();today.setHours(0,0,0,0);let od=0;if(!c.paid&&c.date){const due=new Date(c.date+'T00:00:00');const d=Math.floor((today-due)/864e5);if(d>=6)od=d-5;}return'<div class="cdc '+(c.paid?'cdc-paid':'')+'"><div class="cdn"><span>Cuota #'+c.num+'</span><span style="display:flex;gap:5px;align-items:center"><button class="qedit" title="Editar fechas" onclick="editCuotaOpen(\''+cl.id+'\','+i+')">✎</button><span class="pill '+(c.paid?'pp':'pn')+'">'+(c.paid?'v':'o')+'</span></span></div><div class="cdv '+(c.paid?'g':'')+'">'+fmt(c.value)+'</div>'+(od>0?'<div style="font-size:.56rem;color:var(--mora)">'+od+' dias mora</div>':'')+'<div class="cdc-row"><label>Vencimiento</label><span class="cdc-val">'+(c.date?dD(c.date):'—')+'</span></div><div class="cdc-row"><label>Fecha pagado</label><span class="cdc-val">'+(c.paidDate?dD(c.paidDate):'—')+'</span></div>'+(c.updatedAt?'<div class="cdc-ed">✎ editada '+dD(String(c.updatedAt).slice(0,10))+'</div>':'')+(c.note?'<div style="font-size:.55rem;color:var(--mut);margin-top:4px">'+esc(c.note)+'</div>':'')+'<div class="cdck"><input type="checkbox" class="cdckx" id="dck-'+cl.id+'-'+i+'" '+(c.paid?'checked':'')+' onchange="tgCuota(\''+cl.id+'\','+i+',this.checked)"/><label class="cdcklbl" for="dck-'+cl.id+'-'+i+'">'+(c.paid?'Marcar pendiente':'Marcar pagada')+'</label></div></div>';}).join('')+'</div><button class="addq-btn" onclick="addCuotaOpen(\''+cl.id+'\')">+ Agregar cuota</button>'+payHist(cl)+'<button class="pdfbtn" onclick="expPDF(\''+cl.id+'\')">📄 Exportar estado de cuenta (PDF)</button>';}
 function pendDue(cl){return cl.cuotas.filter(c=>!c.paid).reduce((s,c)=>s+(c.value||0),0);}
 function recalcClient(cl){cl.numCuotas=cl.cuotas.length;cl.cuotas.forEach((c,i)=>{c.num=i+1;});cl.totalToPay=cl.cuotas.reduce((s,c)=>s+(c.value||0),0);}
 function refreshClient(cid){const cl=DB.clients.find(c=>c.id===cid);if(!cl)return;const det=document.getElementById('det-'+cid);if(det)det.innerHTML=buildDet(cl,getMora(cl));const cq=document.getElementById('cqct-'+cid);if(cq)cq.textContent=cl.cuotas.filter(c=>c.paid).length+'/'+cl.numCuotas+' cuotas';renderClients();renderReports();}
@@ -960,6 +1002,42 @@ function qPay(cid,qi){
 const _RCD=renderClients;
 renderClients=function(){_RCD();renderDash();};
 
+
+/* ===== Historial de pagos, resumen del mes, alertas de vencimiento y PDF ===== */
+function payList(cl){return cl.cuotas.filter(c=>c.paid).map(c=>({num:c.num,value:c.value||0,date:c.paidDate||c.date||''})).sort((a,b)=>String(b.date).localeCompare(String(a.date)));}
+function payHist(cl){const ps=payList(cl);const tot=ps.reduce((s,x)=>s+x.value,0);let h='<div class="det-lbl">Historial de pagos</div><div class="phbox">';if(!ps.length){h+='<div style="font-size:.66rem;color:var(--mut)">Sin abonos registrados</div>';}else{h+=ps.map(x=>'<div class="phrow"><span>Cuota #'+x.num+' <span style="color:var(--mut)">'+dD(x.date)+'</span></span><span class="phv">'+fmt(x.value)+'</span></div>').join('');h+='<div class="phrow"><span style="font-weight:700">Total abonado ('+ps.length+')</span><span class="phv">'+fmt(tot)+'</span></div>';}return h+'</div>';}
+function fnPrev(){UI.fnMonth--;if(UI.fnMonth<0){UI.fnMonth=11;UI.fnYear--;}renderFin();}
+function fnNext(){UI.fnMonth++;if(UI.fnMonth>11){UI.fnMonth=0;UI.fnYear++;}renderFin();}
+function inMonth(d,y,m){if(!d)return false;const dt=new Date(String(d).slice(0,10)+'T00:00:00');return dt.getFullYear()===y&&dt.getMonth()===m;}
+function renderFin(){const y=UI.fnYear,m=UI.fnMonth;const lbl=document.getElementById('fnLbl');if(lbl)lbl.textContent=MONTHS[m].fn+' '+y;
+let lent=0,lentN=0,paidAmt=0,paidN=0,due=0,dueN=0,prof=0;
+for(const cl of DB.clients){if(inMonth(cl.loanDate,y,m)){lent+=cl.amount||0;lentN++;}
+const inter=cl.interest||0,tot=cl.totalToPay||1;
+for(const c of cl.cuotas){if(c.paid){const pd=c.paidDate||c.date;if(inMonth(pd,y,m)){paidAmt+=c.value||0;paidN++;prof+=(c.value/tot)*inter;}}else{due+=c.value||0;dueN++;}}}
+const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+set('fnLent',fmt(lent));set('fnLentN',lentN+(lentN===1?' préstamo':' préstamos'));
+set('fnPaid',fmt(paidAmt));set('fnPaidN',paidN+(paidN===1?' abono':' abonos'));
+set('fnDue',fmt(due));set('fnDueN',dueN+' cuotas pendientes');
+set('fnProf',fmt(prof));
+renderVenc();}
+function renderVenc(){const box=document.getElementById('vencBox');if(!box)return;const today=new Date();today.setHours(0,0,0,0);const lim=new Date(today.getTime()+7*864e5);const rows=[];
+for(const cl of DB.clients){for(const c of cl.cuotas){if(c.paid||!c.date)continue;const dt=new Date(c.date+'T00:00:00');if(dt>lim)continue;const days=Math.floor((dt-today)/864e5);rows.push({name:cl.name,id:cl.id,num:c.num,value:c.value||0,date:c.date,days:days});}}
+rows.sort((a,b)=>a.days-b.days);
+if(!rows.length){box.style.display='none';return;}
+box.style.display='block';document.getElementById('vencCt').textContent=rows.length;
+document.getElementById('vencList').innerHTML=rows.slice(0,20).map(r=>{const late=r.days<0;const txt=late?('vencida hace '+Math.abs(r.days)+' d'):(r.days===0?'vence hoy':'en '+r.days+' d');return '<div class="vencrow'+(late?' late':'')+'"><span><span class="vn">'+esc(r.name)+'</span> <span class="vd">Cuota #'+r.num+' · '+dD(r.date)+' · '+txt+'</span></span><span>'+fmt(r.value)+'</span></div>';}).join('');}
+function expPDF(cid){const cl=DB.clients.find(c=>c.id===cid);if(!cl){toast('Cliente no encontrado','e');return;}
+const ps=payList(cl),abon=ps.reduce((s,x)=>s+x.value,0),mora=getMora(cl),pend=pendDue(cl);
+const rows=cl.cuotas.map(c=>'<tr><td>#'+c.num+'</td><td>'+(c.date?dD(c.date):'—')+'</td><td>'+fmt(c.value)+'</td><td>'+(c.paid?'Pagada':'Pendiente')+'</td><td>'+(c.paidDate?dD(c.paidDate):'—')+'</td></tr>').join('');
+const html='<!doctype html><html><head><meta charset="utf-8"><title>Estado de cuenta - '+esc(cl.name)+'</title><style>body{font-family:Arial,Helvetica,sans-serif;color:#111;padding:28px;max-width:720px;margin:auto}h1{font-size:20px;margin:0}h2{font-size:13px;margin:22px 0 8px;text-transform:uppercase;letter-spacing:.06em;color:#555}.hd{border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:flex-end}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #ccc;padding:6px 8px;text-align:left}th{background:#f2f2f2}.g{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px}.g div span{font-weight:bold}.ft{margin-top:24px;font-size:10px;color:#777;text-align:center}</style></head><body><div class="hd"><div><h1>PrestApp</h1><div style="font-size:11px;color:#666">Estado de cuenta</div></div><div style="font-size:11px;text-align:right">Emitido: '+new Date().toLocaleDateString('es')+'</div></div>'
++'<h2>Cliente</h2><div class="g"><div>Nombre: <span>'+esc(cl.name)+'</span></div><div>Nequi: <span>'+esc(cl.nequi||'—')+'</span></div><div>Fecha del préstamo: <span>'+dD(cl.loanDate)+'</span></div><div>Tasa: <span>'+cl.rate+'%</span></div></div>'
++'<h2>Resumen</h2><div class="g"><div>Capital: <span>'+fmt(cl.amount)+'</span></div><div>Interés: <span>'+fmt(cl.interest||0)+'</span></div><div>Total a pagar: <span>'+fmt(cl.totalToPay)+'</span></div><div>Abonado: <span>'+fmt(abon)+'</span></div><div>Saldo pendiente: <span>'+fmt(pend)+'</span></div><div>Mora acumulada: <span>'+fmt(mora>0?mora:0)+'</span></div></div>'
++'<h2>Cuotas</h2><table><thead><tr><th>Cuota</th><th>Vencimiento</th><th>Valor</th><th>Estado</th><th>Pagado el</th></tr></thead><tbody>'+rows+'</tbody></table>'
++'<h2>Historial de pagos</h2>'+(ps.length?'<table><thead><tr><th>Fecha</th><th>Cuota</th><th>Monto</th></tr></thead><tbody>'+ps.map(x=>'<tr><td>'+dD(x.date)+'</td><td>#'+x.num+'</td><td>'+fmt(x.value)+'</td></tr>').join('')+'</tbody></table>':'<div style="font-size:12px">Sin abonos registrados</div>')
++(cl.note?'<h2>Nota</h2><div style="font-size:12px">'+esc(cl.note)+'</div>':'')
++'<div class="ft">Documento generado por PrestApp — usa "Guardar como PDF" en el diálogo de impresión.</div></body></html>';
+const w=window.open('','_blank');if(!w){toast('Permite ventanas emergentes para exportar','e');return;}
+w.document.write(html);w.document.close();setTimeout(()=>{try{w.focus();w.print();}catch(e){}},350);toast('Estado de cuenta listo','s');}
 </script>
 </body>
 </html>
