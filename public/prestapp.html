@@ -341,6 +341,15 @@ body.lh-tight{line-height:1.2!important;}body.lh-loose{line-height:1.9!important
 <div class="srow"><div class="slabels"><strong>Rango actual</strong><small>Rol del usuario conectado</small></div><div id="roleBadge" style="padding:6px 12px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);font-weight:600;font-size:.85em">Cargando…</div></div>
 <div class="srow"><div class="slabels"><strong>Acceso al Panel Admin</strong><small>Requiere contraseña de propietario</small></div><button class="apply-btn" onclick="openAdminGate()" style="padding:8px 14px">🔓 Entrar</button></div>
 </div></div>
+<div class="ssec" id="ss-grupos">
+<div class="ssec-h" onclick="tSec('ss-grupos')">👥 Grupos <span class="scar">▸</span></div>
+<div class="ssec-b">
+<div class="srow"><div class="slabels"><strong>Mi grupo</strong><small>Comparte clientes y préstamos con tu equipo</small></div><div id="grpBadge" style="padding:6px 12px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);font-weight:600;font-size:.85em">Cargando…</div></div>
+<div class="srow" id="grpCodeRow" style="display:none"><div class="slabels"><strong>Código de invitación</strong><small>Compártelo para que se unan</small></div><button class="apply-btn" id="grpCodeBtn" onclick="grpCopyCode()" style="padding:8px 14px">PREST-····</button></div>
+<div class="srow"><div class="slabels"><strong>Unirse a un grupo</strong><small>Con un código PREST-XXXX</small></div><button class="apply-btn" onclick="grpJoin()" style="padding:8px 14px">➜ Unirme</button></div>
+<div class="srow" id="grpCreateRow"><div class="slabels"><strong>Crear un grupo</strong><small>Serás el dueño del grupo</small></div><button class="apply-btn" onclick="grpCreate()" style="padding:8px 14px">＋ Crear</button></div>
+<div class="srow"><div class="slabels"><strong>Administrar grupo</strong><small>Miembros, permisos y avatar</small></div><button class="apply-btn" onclick="grpManage()" style="padding:8px 14px">⚙️ Abrir</button></div>
+</div></div>
 <div class="sapply"><button class="canc-btn" onclick="closeSett(true)">Cancelar</button><button class="apply-btn" onclick="applySettings()">✓ Aplicar cambios</button></div>
 </div></div>
 <div class="mov" id="admGate" onclick="if(event.target===this)closeAdminGate()" style="display:none">
