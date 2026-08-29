@@ -505,7 +505,33 @@ body.lh-tight{line-height:1.2!important;}body.lh-loose{line-height:1.9!important
 <div class="pkgrid" id="pkGrid"></div>
 </div>
 </div>
+<style>
+.mnav{display:flex;align-items:center;gap:8px}
+.mnav-lbl{font-size:.72rem;color:var(--mut);min-width:96px;text-align:center}
+.fngrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.fnc{background:var(--surf);border:1px solid var(--bdr);border-radius:12px;padding:12px}
+.fnc.fn-l{border-left:3px solid var(--acc2)}
+.fnc.fn-p{border-left:3px solid var(--acc)}
+.fnc.fn-d{border-left:3px solid var(--warn,#f5a623)}
+.fnc.fn-g{border-left:3px solid var(--acc)}
+.fnl{font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.fnv{font-size:1.05rem;font-weight:700;margin-top:4px}
+.fnn{font-size:.58rem;color:var(--mut);margin-top:2px}
+.vencbox{margin-top:12px;border:1px solid var(--warn,#f5a623);border-radius:12px;padding:12px;background:rgba(245,166,35,.07)}
+.vench{font-size:.72rem;font-weight:700;display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.vencbdg{background:var(--warn,#f5a623);color:#111;border-radius:20px;padding:1px 8px;font-size:.6rem}
+.vencrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px dashed var(--bdr);font-size:.68rem}
+.vencrow .vn{font-weight:600}
+.vencrow .vd{color:var(--mut);font-size:.6rem}
+.vencrow.late .vd{color:var(--mora,#ff5c5c)}
+.phbox{margin-top:8px}
+.phrow{display:flex;justify-content:space-between;gap:8px;font-size:.66rem;padding:5px 0;border-top:1px dashed var(--bdr)}
+.phrow .phv{font-weight:700;color:var(--acc)}
+.pdfbtn{margin-top:10px;width:100%;background:transparent;border:1px dashed var(--bdr);color:var(--mut);border-radius:10px;padding:8px;font-size:.68rem;cursor:pointer}
+.pdfbtn:hover{color:var(--acc);border-color:var(--acc)}
+</style>
 <script>
+
 
 const MONTHS=[{n:'ENE',fn:'Enero',d:31},{n:'FEB',fn:'Febrero',d:28},{n:'MAR',fn:'Marzo',d:31},{n:'ABR',fn:'Abril',d:30},{n:'MAY',fn:'Mayo',d:31},{n:'JUN',fn:'Junio',d:30},{n:'JUL',fn:'Julio',d:31},{n:'AGO',fn:'Agosto',d:31},{n:'SEP',fn:'Septiembre',d:30},{n:'OCT',fn:'Octubre',d:31},{n:'NOV',fn:'Noviembre',d:30},{n:'DIC',fn:'Diciembre',d:31}];
 const AMAP={g:'#00e5a0',b:'#00b8ff',p:'#9b59ff',k:'#ff5ca8',o:'#ff8c00',y:'#e8ff00',red:'#ff4444'};
