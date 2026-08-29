@@ -662,7 +662,62 @@ function __startRealtime(){
   __startRealtime();
   __refreshRole();
   pkLoad();
+  grpLoad();
 })();
+
+/* ===== Grupos colaborativos ===== */
+let GRP=null,GRPROLE=null;
+function grpRoleLabel(r){return r==='admin'?'Dueño / Admin':r==='editor'?'Editor':r==='viewer'?'Visor':'—';}
+async function grpLoad(){
+  const b=document.getElementById('grpBadge');if(!__USER||!b)return;
+  try{
+    const {data:m,error}=await __sb.from('group_members').select('group_id,role').eq('user_id',__USER.id).order('joined_at').limit(1);
+    if(error)throw error;
+    if(!m||!m.length){GRP=null;GRPROLE=null;b.textContent='Sin grupo';document.getElementById('grpCodeRow').style.display='none';document.getElementById('grpCreateRow').style.display='';return;}
+    GRPROLE=m[0].role;
+    const {data:g,error:e2}=await __sb.from('groups').select('*').eq('id',m[0].group_id).maybeSingle();
+    if(e2)throw e2;
+    GRP=g||null;
+    if(!GRP){b.textContent='Sin grupo';return;}
+    b.textContent=GRP.name+' · '+grpRoleLabel(GRPROLE);
+    const row=document.getElementById('grpCodeRow');row.style.display='';
+    document.getElementById('grpCodeBtn').textContent=GRP.invite_code||'—';
+    document.getElementById('grpCreateRow').style.display='none';
+  }catch(e){console.warn('[grupos]',e);b.textContent='No disponible';}
+}
+function grpCopyCode(){if(!GRP)return;try{navigator.clipboard.writeText(GRP.invite_code);toast('Código copiado','s');sound('ok');}catch(e){toast('No se pudo copiar','e');}}
+function grpCreate(){
+  if(!__USER){toast('Inicia sesión para crear un grupo','e');return;}
+  openMod('Crear grupo','<div class="mfield"><label>Nombre del grupo</label><input type="text" class="minp" id="grpName" placeholder="Ej: Equipo Centro"/></div><div class="mfield"><label>Descripción (opcional)</label><input type="text" class="minp" id="grpDesc" placeholder="Breve descripción"/></div>','Crear',async()=>{
+    const name=document.getElementById('grpName').value.trim();
+    const desc=document.getElementById('grpDesc').value.trim();
+    if(!name){toast('Escribe un nombre','e');sound('err');return;}
+    try{
+      const {data,error}=await __sb.from('groups').insert({name:name,description:desc||null,owner_id:__USER.id,invite_code:''}).select('*').single();
+      if(error)throw error;
+      const {error:e2}=await __sb.from('group_members').insert({group_id:data.id,user_id:__USER.id,role:'admin'});
+      if(e2)throw e2;
+      await grpLoad();toast('Grupo creado','s');sound('save');
+    }catch(e){toast('No se pudo crear el grupo','e');sound('err');}
+  });sound('click');
+}
+function grpJoin(){
+  if(!__USER){toast('Inicia sesión para unirte','e');return;}
+  openMod('Unirse a un grupo','<div class="mfield"><label>Código de invitación</label><input type="text" class="minp" id="grpCode" placeholder="PREST-XXXX"/></div>','Unirme',async()=>{
+    const code=document.getElementById('grpCode').value.trim().toUpperCase();
+    if(!code){toast('Escribe el código','e');sound('err');return;}
+    try{
+      const {data,error}=await __sb.rpc('join_group_by_code',{_code:code});
+      if(error)throw error;
+      if(!data||!data.ok){
+        toast(data&&data.error==='not_found'?'El código no existe':data&&data.error==='already_member'?'Ya eres miembro':'No se pudo unir','e');sound('err');return;
+      }
+      await grpLoad();toast('Te uniste a '+(data.name||'el grupo'),'s');sound('save');
+    }catch(e){toast('No se pudo unir al grupo','e');sound('err');}
+  });sound('click');
+}
+function grpManage(){location.href='/admin/groups';}
+
 
 /* ===== Bolsillos (Nequi style) ===== */
 const PK_COLORS=['#00e5a0','#00b8ff','#9b59ff','#ff5ca8','#ff8c00','#e8ff00','#ff5c5c','#8a93b0'];
