@@ -1,71 +1,62 @@
-# Plan de implementación — PrestApp
+# Rediseño general de PrestApp
 
-Son 11 áreas grandes que tocan backend (Supabase), auth, un HTML monolítico (`public/prestapp.html`) y PWA/offline. Para no romper la app (calculadora, reportes, PWA, realtime que ya funcionan) lo divido en **4 fases**. Cada fase es un turno independiente, verificable y desplegable.
+## Objetivo
+Mantener intactas las funciones actuales y reorganizar PrestApp en tres experiencias claras: calculadora pública en `/`, grupos en `/grupos` y panel financiero en `/panel`, conservando `/admin` para compatibilidad y ajustes avanzados.
 
-Ya hecho en turnos anteriores (base sobre la que construyo): tablas `profiles`, `user_roles` (con `super_admin`), `client_access`, `login_attempts`, RPCs `has_role`, `can_access_owner`, `grant_client_access`, `revoke_client_access`, `list_my_access_grants`, `list_owners_shared_with_me`, `list_all_accounts`, `resolve_identifier`, `link_email_to_current_user`, `check_login_rate_limit`, `record_login_attempt`, `username_available`, `email_for_username`, trigger `handle_new_user`.
+## 1. Inicio público con la calculadora actual
+- Renderizar la calculadora existente directamente en `/`, sin exigir sesión y sin sustituir su diseño verde/cyan.
+- Mantener Limpiar, Copiar, Exportar, Importar, Personalizar y Salir.
+- Hacer que Salir abra `/auth` cuando no exista sesión y cierre sesión cuando sí exista.
+- Añadir al final de la calculadora los accesos destacados “Mis Grupos” y “Panel de préstamos”. Si falta sesión, guardar el destino y abrir el login; al entrar, continuar automáticamente.
+- Conservar `/prestapp.html` como compatibilidad, pero usar `/` como entrada oficial.
 
----
+## 2. Navegación principal y compatibilidad
+- Crear una navegación autenticada adaptable: barra inferior fija en móvil y navegación compacta en escritorio con Inicio, Panel, Grupos y Mi cuenta.
+- Crear rutas protegidas `/panel`, `/panel/clientes`, `/panel/prestamos` y `/cuenta`.
+- Mover cuentas y ajustes técnicos a “Mi cuenta → Configuración avanzada”, visibles solo para quien tenga permisos administrativos.
+- Mantener las rutas `/admin/*`; las vistas operativas antiguas redirigirán a sus equivalentes nuevas, mientras cuentas y configuración seguirán disponibles para compatibilidad.
 
-## FASE 1 — Datos + permisos reales (backend crítico)
+## 3. Grupos fuera del panel admin
+- Crear `/grupos` con regreso a la calculadora, estados de carga/vacío y selector cuando haya varios grupos.
+- Reutilizar la lógica real existente para crear, unirse, copiar/regenerar código, listar miembros, cambiar roles, expulsar y abandonar.
+- Incorporar creación con nombre, descripción e imagen circular con vista previa.
+- Incorporar edición de datos e imagen, permisos por rol y eliminación con escritura de `ELIMINAR` dentro de la experiencia de Grupos.
+- Mostrar roles con badges dorado, azul y gris; conservar el código `PREST-XXXX` generado por la base de datos.
+- Redirigir `/admin/groups` y `/admin/groups/settings` a las nuevas pantallas.
 
-Es la base de casi todo lo demás; sin esto los puntos 1, 6 y 7 no funcionan de verdad.
+## 4. Panel financiero estilo Nequi
+- Rediseñar `/panel` con una tarjeta principal de cartera activa, cobros del mes y cartera consolidada del grupo.
+- Añadir tarjetas de clientes activos, mora, prestado este mes y cobrado este mes.
+- Añadir alertas rojas y amarillas según mora y vencimientos inmediatos.
+- Mostrar los próximos cinco cobros con iniciales, cliente, valor, fecha, estado por color y acceso al detalle.
+- Añadir “Solo mis datos / Todo el grupo” en panel, clientes y préstamos, respetando RLS y los permisos de grupo.
+- Mostrar saldo personal y consolidado sin exponer datos ajenos fuera de un grupo autorizado.
 
-**Punto 6 (permisos reales) + Punto 1 (historial):**
-- Migrar el modelo actual: hoy los clientes viven como JSON dentro de `user_settings.data`. Paso a filas reales en `public.clients` (`owner_id`, `client_key = normalize(nombre)+"|"+nequi`, `name`, `nequi`, `tags text[]`, `active_loan jsonb`, `history jsonb`, `archived bool`). La tabla ya existe con RLS usando `can_access_owner(owner_id)` → owner + grantees ven/editan los mismos clientes.
-- Realtime: publicar `clients` en `supabase_realtime` con `REPLICA IDENTITY FULL`.
-- Migración de datos: función SQL que lee `user_settings.data.clientes` de cada usuario y hace upsert en `public.clients` agrupando por `nombre+nequi` (préstamos anteriores del mismo par van al `history`, el más reciente sin pagar queda como `active_loan`).
-- **No borro `user_settings`** — sigue guardando preferencias (tema, ajustes), solo dejo de guardar `clientes` ahí.
+## 5. Pagos con comprobante
+- Crear un registro compatible de préstamos para asociar cada préstamo JSON existente a un UUID sin eliminar ni transformar los datos actuales.
+- Crear `payments` con préstamo, cuota, monto, método, comprobante, notas, fecha y usuario registrador.
+- Crear el bucket privado `payment-receipts`, con límite de imagen y políticas para que solo integrantes autorizados del préstamo puedan subir y leer comprobantes.
+- Al marcar una cuota como pagada, abrir un modal con monto editable, método, foto, notas y confirmación; cancelar dejará la cuota sin cambios.
+- Guardar el pago y sincronizar el estado de la cuota existente. Al desmarcarla, pedir confirmación y retirar su pago asociado.
+- Mostrar método y clip en el historial; abrir el comprobante mediante URL firmada y vista a pantalla completa.
 
-**Punto 7 (super-admin):**
-- Insertar mi cuenta en `user_roles` con rol `super_admin` (me pedirás el email/username en el siguiente mensaje, o lo aplico por username `@admin` provisional y luego lo cambias).
-- `list_all_accounts()` ya existe y ya bloquea a no-super-admin. RLS de `clients` NO da acceso al super-admin → cumple "ve cuentas pero nunca datos financieros".
+## 6. Interés y mora
+- Mantener la fórmula de interés por tipo de préstamo y conectar el slider de días a una mora configurable.
+- Guardar `mora_diaria_porcentaje` en los ajustes del usuario, con valor inicial de 1% diario sobre el monto original.
+- Mostrar en cada cuota el valor base, mora, días vencidos y total actualizado.
+- Aplicar el cálculo en tiempo real en la calculadora y en los detalles, sin modificar cuotas ya pagadas.
 
-## FASE 2 — Auth completa (correo, username, invitado, seguridad)
+## 7. Ingresos por canal
+- Consultar pagos del mes con TanStack Query.
+- Mostrar barras horizontales de Efectivo, Nequi, Bancolombia, Daviplata y Otro, con monto y porcentaje.
+- Ocultar completamente la sección cuando no haya pagos registrados.
 
-**Puntos 2, 3, 4, 5.** Reescribo `src/routes/auth.tsx` + agrego `src/routes/reset-password.tsx`:
+## 8. Seguridad y validación
+- Aplicar migraciones con GRANT explícitos, RLS y políticas basadas en propietario, acceso compartido y membresía de grupo.
+- No usar roles del navegador para autorizar operaciones; mantener la validación de roles en la base de datos.
+- Usar TanStack Query para todas las lecturas y mutaciones nuevas, invalidando panel, pagos y préstamos después de cambios.
+- Añadir metadatos propios a cada ruta nueva y conservar el tema personalizado actual.
+- Verificar compilación, consola, navegación, vista móvil y escritorio, flujo sin sesión, grupos, panel y registro de pago.
 
-- Registro/login por **email + contraseña** con auto-confirm (llamo `supabase--configure_auth` con `auto_confirm_email: true`).
-- Registro/login por **@username**: internamente creo usuario con email sintético `{username}@username.prestapp.local` (el trigger `handle_new_user` ya lo maneja). Login por username usa RPC `email_for_username` para resolver.
-- **Vincular correo real** después: pantalla en perfil que llama `link_email_to_current_user` + `supabase.auth.updateUser({email})`.
-- **Recuperación por email**: link "¿olvidaste tu contraseña?" (solo si hay email escrito y contraseña vacía), `resetPasswordForEmail` con `redirectTo: /reset-password`. Página `/reset-password` pública que hace `updateUser({password})`.
-- **Modo invitado**: botón "Continuar como invitado" → flag `localStorage.guest=1`, sin llamadas a Supabase. Al registrarse después, subo los `clientes` locales a `public.clients` con el nuevo `owner_id`.
-- **Seguridad**: error genérico ("Usuario o contraseña incorrectos"), `check_login_rate_limit` antes de intentar, `record_login_attempt` después, bloqueo 15 min tras 5 fallos, ojo mostrar/ocultar contraseña, validación de formato email frontend, mostrar `last_sign_in_at` desde `profiles` tras login.
-- Google OAuth: se mantiene como está.
-
-## FASE 3 — Refactor de `prestapp.html` a la nueva capa de datos
-
-El HTML monolítico hoy lee/escribe `user_settings.data.clientes`. Toco la capa de acceso a datos manteniendo TODA la UI:
-
-- Reemplazo `saveDB`/`loadDB`/`__applyRemote` para que hablen con `public.clients` (CRUD por fila, no blob JSON). Debounce de 600ms se mantiene.
-- **Historial por cliente**: la vista de cliente muestra `active_loan` arriba y renderiza `history[]` cronológico debajo (fecha, monto, tasa, cuotas, estado). Al marcar un préstamo como pagado y crear uno nuevo al mismo `client_key`, el anterior se mueve a `history`.
-- **Contador único**: `clientes.length` → cuenta filas (que ya son 1 por cliente).
-- **Etiquetas**: input de tags en la ficha, filtrables desde el buscador (busca en nombre, nequi y tags).
-- **Punto 8 confiabilidad**: `beforeunload`/`visibilitychange` → flush inmediato del debounce; toast rojo visible si el save a la nube falla (además del `console.error` actual); confirmación no solo en eliminar cliente sino también al revocar acceso.
-- **Panel de accesos compartidos**: nueva sección "Compartir acceso" con input email/username → `grant_client_access`, lista actual desde `list_my_access_grants`, revocar con confirmación → `revoke_client_access`. Y sección "Cuentas que te dieron acceso" desde `list_owners_shared_with_me` con selector para cambiar de "espacio" activo.
-- Realtime pasa a suscribirse a `clients` filtrado por owners visibles (el mío + los que me compartieron).
-
-## FASE 4 — UI/UX, offline y exports
-
-**Punto 10 — Modo claro/oscuro:** paleta clara REAL (no invertida) diseñada aparte, toggle en la barra superior + opción "Automático" (system preference + hora). Convive con los temas de color (Morado/Mar/Bosque…): el tema define acento, el modo define superficie/texto.
-
-**Punto 9 — Offline real:** Service Worker (`public/sw.js`) con estrategia NetworkFirst para HTML y CacheFirst para assets hasheados, registrado con guardas de preview (no registrar en `id-preview--*`, `preview--*`, `lovableproject.com`), kill-switch `?sw=off`. Indicador online/offline en la UI. Cola local de mutaciones en IndexedDB cuando `!navigator.onLine`, drenada al volver online.
-
-**Punto 11 — Exports:** botones nuevos en el panel de reportes → Excel (SheetJS `xlsx`, ya soportado) y PDF (`jspdf` + `jspdf-autotable`) con el mismo desglose mensual/semanal/anual. Backup JSON existente intacto.
-
-**Head/SEO:** actualizo `<head>` de `__root.tsx` con título y descripción reales de PrestApp (no dejar defaults de Lovable).
-
----
-
-## Riesgos y decisiones
-
-- **Migración de `user_settings.data.clientes` → `public.clients`** es la parte más delicada. La haré idempotente (con `ON CONFLICT (owner_id, client_key)`), y dejo el JSON viejo intacto por si acaso — se puede releer si algo faltó.
-- **Cuenta super-admin**: necesito que me digas qué email o username es el tuyo para asignar el rol. Si prefieres, en Fase 1 dejo un RPC `claim_super_admin(_secret text)` con un secreto que tú introduces una sola vez y listo.
-- **Auto-confirm email**: activarlo cambia la política de auth de todo el proyecto — lo aplico solo si confirmas.
-- **HTML monolítico**: no reescribo la UI; solo cambio la capa de acceso a datos y añado secciones nuevas (compartir, tags, historial, exports, toggle tema, indicador offline).
-
-## Pregunta antes de empezar Fase 1
-
-1. ¿Qué email o username usas tú, para asignarte `super_admin`? (o prefieres el RPC con secreto)
-2. ¿Confirmas activar **auto-confirm email** en Supabase Auth?
-
-Con esas dos respuestas arranco Fase 1 en el próximo mensaje.
+## Nota técnica
+La app actual guarda cada préstamo dentro del JSON del cliente y no existe una tabla `loans`. Para cumplir la relación `payments.loan_id` sin romper datos existentes, se añadirá una tabla de referencia `loans` que enlaza el cliente y conserva una copia sincronizada del préstamo actual. El JSON seguirá funcionando como hasta ahora durante esta mejora.
