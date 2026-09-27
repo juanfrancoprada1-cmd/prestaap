@@ -1039,5 +1039,7 @@ const html='<!doctype html><html><head><meta charset="utf-8"><title>Estado de cu
 const w=window.open('','_blank');if(!w){toast('Permite ventanas emergentes para exportar','e');return;}
 w.document.write(html);w.document.close();setTimeout(()=>{try{w.focus();w.print();}catch(e){}},350);toast('Estado de cuenta listo','s');}
 </script>
+<style>#paNav{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:900;display:flex;gap:8px;padding:6px;border-radius:999px;background:rgba(10,12,16,.85);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.08);box-shadow:0 8px 30px rgba(0,0,0,.4)}#paNav a{display:flex;align-items:center;gap:6px;padding:10px 16px;border-radius:999px;font:600 13px Inter,system-ui;color:#e8edf5;text-decoration:none}#paNav a.pr{background:linear-gradient(135deg,#10b981,#06b6d4);color:#04110d}body{padding-bottom:84px}</style>
+<nav id="paNav"><a href="/grupos">👥 Mis Grupos</a><a class="pr" href="/panel">💰 Panel de préstamos</a></nav>
 </body>
 </html>
