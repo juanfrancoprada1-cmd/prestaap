@@ -20,7 +20,7 @@ function Index() {
       const { data } = await supabase.auth.getUser();
       if (cancelled) return;
       if (!data.user) {
-        window.location.replace("/auth");
+        window.location.replace("/prestapp.html");
         return;
       }
       const role = await fetchAdminRole(data.user);
