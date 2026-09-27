@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;600&family=Inter:wght@300;400;600&display=swap" rel="stylesheet"/>
-<script>(function(){try{var q=new URLSearchParams(location.search);var g=q.get('guest')==='1'||localStorage.getItem('prestapp_guest')==='1';if(g){window.__GUEST=true;return;}var t=localStorage.getItem('sb-nsqakjlytqtpunkilddr-auth-token');if(!t){location.replace('/auth');}}catch(e){location.replace('/auth');}})();</script>
+<script>(function(){try{var q=new URLSearchParams(location.search);var g=q.get('guest')==='1'||localStorage.getItem('prestapp_guest')==='1';if(g){window.__GUEST=true;return;}var t=localStorage.getItem('sb-nsqakjlytqtpunkilddr-auth-token');if(!t){window.__GUEST=true;}}catch(e){window.__GUEST=true;}})();</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <style>
 
@@ -673,7 +673,7 @@ let __USER=null,__SYNC_T=null;
 const __DEV_TAG=Math.random().toString(36).slice(2)+Date.now().toString(36);
 const __origSaveDB=saveDB;
 saveDB=function(){__origSaveDB();if(!__USER)return;clearTimeout(__SYNC_T);__SYNC_T=setTimeout(()=>{__sb.from('user_settings').upsert({user_id:__USER.id,data:{clients:DB.clients,settings:DB.settings,_tag:__DEV_TAG,_ts:Date.now()}},{onConflict:'user_id'}).then(({error})=>{if(error)console.error('[sync]',error);});},600);};
-function __logout(){__sb.auth.signOut().finally(()=>{try{localStorage.removeItem('pa4cl');localStorage.removeItem('pa4set');}catch(e){}location.replace('/auth');});}
+function __logout(){if(!__USER){location.href='/auth';return;}__sb.auth.signOut().finally(()=>{try{localStorage.removeItem('pa4cl');localStorage.removeItem('pa4set');}catch(e){}location.replace('/auth');});}
 function __applyRemote(data){
   if(!data||data._tag===__DEV_TAG)return;
   try{
@@ -692,7 +692,7 @@ function __startRealtime(){
 (async function __boot(){
   try{
     const {data:{session}}=await __sb.auth.getSession();
-    if(!session){location.replace('/auth');return;}
+    if(!session){window.__GUEST=true;init();return;}
     __USER=session.user;
     const {data:row,error}=await __sb.from('user_settings').select('data').eq('user_id',__USER.id).maybeSingle();
     if(!error&&row&&row.data){
