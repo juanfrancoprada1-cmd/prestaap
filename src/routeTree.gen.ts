@@ -14,6 +14,8 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiAdminClaimRouteImport } from './routes/api/admin-claim'
+import { Route as AuthenticatedPanelRouteImport } from './routes/_authenticated/panel'
+import { Route as AuthenticatedGruposRouteImport } from './routes/_authenticated/grupos'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin.settings'
@@ -46,6 +48,16 @@ const ApiAdminClaimRoute = ApiAdminClaimRouteImport.update({
   id: '/api/admin-claim',
   path: '/api/admin-claim',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedPanelRoute = AuthenticatedPanelRouteImport.update({
+  id: '/panel',
+  path: '/panel',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedGruposRoute = AuthenticatedGruposRouteImport.update({
+  id: '/grupos',
+  path: '/grupos',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
@@ -98,6 +110,8 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/grupos': typeof AuthenticatedGruposRoute
+  '/panel': typeof AuthenticatedPanelRoute
   '/api/admin-claim': typeof ApiAdminClaimRoute
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/admin/clients': typeof AuthenticatedAdminClientsRoute
@@ -111,6 +125,8 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/grupos': typeof AuthenticatedGruposRoute
+  '/panel': typeof AuthenticatedPanelRoute
   '/api/admin-claim': typeof ApiAdminClaimRoute
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/admin/clients': typeof AuthenticatedAdminClientsRoute
@@ -127,6 +143,8 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/_authenticated/grupos': typeof AuthenticatedGruposRoute
+  '/_authenticated/panel': typeof AuthenticatedPanelRoute
   '/api/admin-claim': typeof ApiAdminClaimRoute
   '/_authenticated/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/_authenticated/admin/clients': typeof AuthenticatedAdminClientsRoute
@@ -143,6 +161,8 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/admin'
+    | '/grupos'
+    | '/panel'
     | '/api/admin-claim'
     | '/admin/accounts'
     | '/admin/clients'
@@ -156,6 +176,8 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/reset-password'
+    | '/grupos'
+    | '/panel'
     | '/api/admin-claim'
     | '/admin/accounts'
     | '/admin/clients'
@@ -171,6 +193,8 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/_authenticated/admin'
+    | '/_authenticated/grupos'
+    | '/_authenticated/panel'
     | '/api/admin-claim'
     | '/_authenticated/admin/accounts'
     | '/_authenticated/admin/clients'
@@ -225,6 +249,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/admin-claim'
       preLoaderRoute: typeof ApiAdminClaimRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/panel': {
+      id: '/_authenticated/panel'
+      path: '/panel'
+      fullPath: '/panel'
+      preLoaderRoute: typeof AuthenticatedPanelRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/grupos': {
+      id: '/_authenticated/grupos'
+      path: '/grupos'
+      fullPath: '/grupos'
+      preLoaderRoute: typeof AuthenticatedGruposRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/admin': {
       id: '/_authenticated/admin'
@@ -310,10 +348,14 @@ const AuthenticatedAdminRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
+  AuthenticatedGruposRoute: typeof AuthenticatedGruposRoute
+  AuthenticatedPanelRoute: typeof AuthenticatedPanelRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
+  AuthenticatedGruposRoute: AuthenticatedGruposRoute,
+  AuthenticatedPanelRoute: AuthenticatedPanelRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
