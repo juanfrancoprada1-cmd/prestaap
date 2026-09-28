@@ -76,7 +76,7 @@ function GroupSettingsPage() {
         </CardHeader>
         <CardContent>
           <Button asChild variant="outline">
-            <Link to="/admin/groups">
+            <Link to="/grupos">
               <ArrowLeft className="mr-2 h-4 w-4" /> Volver a Grupos
             </Link>
           </Button>
@@ -145,7 +145,7 @@ function GroupSettingsPage() {
           <p className="text-sm text-muted-foreground">Datos, código de invitación y permisos por rol.</p>
         </div>
         <Button asChild variant="outline" size="sm">
-          <Link to="/admin/groups">
+          <Link to="/grupos">
             <ArrowLeft className="mr-2 h-4 w-4" /> Volver
           </Link>
         </Button>
