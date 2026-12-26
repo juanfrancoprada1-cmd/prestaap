@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "17.1"
   }
   public: {
     Tables: {
@@ -21,6 +21,7 @@ export type Database = {
           id: string
           owner_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           grantee_id: string
@@ -41,7 +42,7 @@ export type Database = {
           archived: boolean
           client_key: string
           created_at: string
-          history: Json
+          history: NonNullable<Json>
           id: string
           name: string
           nequi: string | null
@@ -49,12 +50,13 @@ export type Database = {
           tags: string[]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active_loan?: Json | null
           archived?: boolean
           client_key: string
           created_at?: string
-          history?: Json
+          history?: NonNullable<Json>
           id?: string
           name: string
           nequi?: string | null
@@ -67,7 +69,7 @@ export type Database = {
           archived?: boolean
           client_key?: string
           created_at?: string
-          history?: Json
+          history?: NonNullable<Json>
           id?: string
           name?: string
           nequi?: string | null
@@ -80,15 +82,16 @@ export type Database = {
       clients_legacy: {
         Row: {
           created_at: string
-          data: Json
+          data: NonNullable<Json>
           id: string
           saved_at: string
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          data: Json
+          data: NonNullable<Json>
           id?: string
           saved_at?: string
           updated_at?: string
@@ -96,7 +99,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
           saved_at?: string
           updated_at?: string
@@ -112,6 +115,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           group_id: string
           id?: string
@@ -145,9 +149,10 @@ export type Database = {
           invite_code: string
           name: string
           owner_id: string
-          role_permissions: Json
+          role_permissions: NonNullable<Json>
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -156,7 +161,7 @@ export type Database = {
           invite_code: string
           name: string
           owner_id: string
-          role_permissions?: Json
+          role_permissions?: NonNullable<Json>
           updated_at?: string
         }
         Update: {
@@ -167,7 +172,7 @@ export type Database = {
           invite_code?: string
           name?: string
           owner_id?: string
-          role_permissions?: Json
+          role_permissions?: NonNullable<Json>
           updated_at?: string
         }
         Relationships: []
@@ -179,6 +184,7 @@ export type Database = {
           identifier: string
           success: boolean
         }
+        ComputedFields: never
         Insert: {
           attempted_at?: string
           id?: number
@@ -204,6 +210,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -245,6 +252,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           balance?: number
           color?: string
@@ -277,6 +285,7 @@ export type Database = {
           user_id: string
           username: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name?: string | null
@@ -304,6 +313,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -320,17 +330,18 @@ export type Database = {
       }
       user_settings: {
         Row: {
-          data: Json
+          data: NonNullable<Json>
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          data?: Json
+          data?: NonNullable<Json>
           updated_at?: string
           user_id: string
         }
         Update: {
-          data?: Json
+          data?: NonNullable<Json>
           updated_at?: string
           user_id?: string
         }
@@ -346,8 +357,11 @@ export type Database = {
       can_write_owner: { Args: { _owner: string }; Returns: boolean }
       check_login_rate_limit: { Args: { _id: string }; Returns: Json }
       email_for_username: { Args: { _username: string }; Returns: string }
-      generate_invite_code: { Args: never; Returns: string }
-      get_my_role: { Args: never; Returns: string }
+      generate_invite_code: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      get_my_role: { Args: Record<PropertyKey, never>; Returns: string }
       grant_client_access: { Args: { _identifier: string }; Returns: Json }
       group_can_edit: {
         Args: { _other: string; _user_id: string }
@@ -371,7 +385,7 @@ export type Database = {
       join_group_by_code: { Args: { _code: string }; Returns: Json }
       link_email_to_current_user: { Args: { _email: string }; Returns: Json }
       list_all_accounts: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           created_at: string
           display_name: string
@@ -382,7 +396,7 @@ export type Database = {
         }[]
       }
       list_all_accounts_with_roles: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           created_at: string
           display_name: string
@@ -405,7 +419,7 @@ export type Database = {
         }[]
       }
       list_my_access_grants: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           display_name: string
           email: string
@@ -415,7 +429,7 @@ export type Database = {
         }[]
       }
       list_owners_shared_with_me: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           display_name: string
           email: string
